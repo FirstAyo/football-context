@@ -1,0 +1,192 @@
+name: ${COMPOSE_PROJECT_NAME:-football-context}
+
+x-identity-environment: &identity-environment
+  SITE_NAME: ${SITE_NAME:-Football Context}
+  PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:3000}
+  ADMIN_ORIGIN: ${ADMIN_ORIGIN:-http://localhost:3000}
+  DEPLOYMENT_ENV: ${DEPLOYMENT_ENV:-local}
+  ADMIN_ROUTING_MODE: ${ADMIN_ROUTING_MODE:-path}
+  TRUSTED_PROXY_TOKEN: ${TRUSTED_PROXY_TOKEN:?Initialize identity environment}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Initialize identity environment}
+  DB_HOST: db
+  POSTGRES_DB: ${POSTGRES_DB:-football_context}
+  POSTGRES_USER: ${POSTGRES_USER:-football_context}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Initialize local environment}
+  SMTP_HOST: ${SMTP_HOST:-mailpit}
+  SMTP_PORT: ${SMTP_PORT:-1025}
+  SMTP_FROM: ${SMTP_FROM:-Editorial Studio <studio@local.test>}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_SECURE: ${SMTP_SECURE:-true}
+  NEXT_TELEMETRY_DISABLED: "1"
+  MEDIA_S3_ENDPOINT: ${MEDIA_S3_ENDPOINT:-http://storage:3900}
+  MEDIA_S3_REGION: ${MEDIA_S3_REGION:-garage}
+  MEDIA_S3_BUCKET: ${MEDIA_S3_BUCKET:-editorial-media}
+  MEDIA_S3_ACCESS_KEY: ${MEDIA_S3_ACCESS_KEY:?Initialize editorial environment}
+  MEDIA_S3_SECRET_KEY: ${MEDIA_S3_SECRET_KEY:?Initialize editorial environment}
+  MEDIA_UPLOAD_MAX_BYTES: ${MEDIA_UPLOAD_MAX_BYTES:-12582912}
+  MEDIA_MAX_PIXELS: ${MEDIA_MAX_PIXELS:-25000000}
+  MEDIA_MAX_DIMENSION: ${MEDIA_MAX_DIMENSION:-10000}
+  MEDIA_QUOTA_BYTES: ${MEDIA_QUOTA_BYTES:-1073741824}
+  MEDIA_RETAIN_MASTER: ${MEDIA_RETAIN_MASTER:-false}
+  EDITORIAL_RECOVERY_SECRET: ${EDITORIAL_RECOVERY_SECRET:?Initialize editorial environment}
+  EDITORIAL_INDEPENDENT_REVIEW: ${EDITORIAL_INDEPENDENT_REVIEW:-true}
+
+services:
+  worker:
+    stop_grace_period: 3m30s
+    build: { context: ., target: worker }
+    environment:
+      DEPLOYMENT_ENV: ${DEPLOYMENT_ENV:-local}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:3000}
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:-http://localhost:3000}
+      ADMIN_ROUTING_MODE: ${ADMIN_ROUTING_MODE:-path}
+      DB_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-football_context}
+      POSTGRES_USER: ${WORKER_DB_USER:?Initialize workflow environment}
+      POSTGRES_PASSWORD: ${WORKER_DB_PASSWORD:?Initialize workflow environment}
+      WORKER_DB_USER: ${WORKER_DB_USER:?Initialize workflow environment}
+      WORKER_POLL_MS: ${WORKER_POLL_MS:-2000}
+      MEDIA_S3_ENDPOINT: ${MEDIA_S3_ENDPOINT:-http://storage:3900}
+      MEDIA_S3_REGION: ${MEDIA_S3_REGION:-garage}
+      MEDIA_S3_BUCKET: ${MEDIA_S3_BUCKET:-editorial-media}
+      MEDIA_S3_ACCESS_KEY: ${MEDIA_S3_ACCESS_KEY:?Initialize editorial environment}
+      MEDIA_S3_SECRET_KEY: ${MEDIA_S3_SECRET_KEY:?Initialize editorial environment}
+    networks: [private]
+    depends_on: { db: { condition: service_healthy }, storage: { condition: service_healthy } }
+    init: true
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging: { options: { max-size: "10m", max-file: "3" } }
+  storage:
+    build: { context: ., dockerfile: docker/storage/Dockerfile }
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: ${MEDIA_S3_ACCESS_KEY:?Initialize editorial environment}
+      GARAGE_DEFAULT_SECRET_KEY: ${MEDIA_S3_SECRET_KEY:?Initialize editorial environment}
+      GARAGE_DEFAULT_BUCKET: ${MEDIA_S3_BUCKET:-editorial-media}
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?Initialize editorial environment}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?Initialize editorial environment}
+    volumes: ["media_storage:/var/lib/garage"]
+    networks: [private]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "node", "-e", "process.exit(require('fs').readFileSync('/run/garage/ready','utf8')==='ready'?0:1)"]
+      interval: 5s
+      timeout: 3s
+      start_period: 35s
+      retries: 12
+  app:
+    build:
+      context: .
+      target: runner
+    environment:
+      <<: *identity-environment
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    networks:
+      private:
+        aliases:
+          - foundation.test
+      web:
+    depends_on:
+      db:
+        condition: service_healthy
+    init: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 45s
+      retries: 3
+  mailpit:
+    profiles: ["local"]
+    image: axllent/mailpit:v1.29.2@sha256:030f06031ce5c60913ac9363da1ab0d4be6fd2a78147dd0e1ca0fcac665d6b34
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mailpit_data:/data
+    networks: [private, web]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  identity-tools:
+    profiles: ["tools"]
+    build:
+      context: .
+      target: development
+    environment:
+      <<: *identity-environment
+      MIGRATION_USER: ${MIGRATION_USER:-identity_migrator}
+      MIGRATION_PASSWORD: ${MIGRATION_PASSWORD:?Initialize identity environment}
+      WORKER_DB_USER: ${WORKER_DB_USER:?Initialize workflow environment}
+    networks: [private]
+    command: ["npm", "run", "db:migrate"]
+  db-provision:
+    profiles: ["tools"]
+    build:
+      context: .
+      target: development
+    environment:
+      DB_HOST: db
+      DEPLOYMENT_ENV: ${DEPLOYMENT_ENV:-local}
+      POSTGRES_DB: ${POSTGRES_DB:-football_context}
+      POSTGRES_USER: ${POSTGRES_USER:-football_context}
+      POSTGRES_BOOTSTRAP_PASSWORD: ${POSTGRES_BOOTSTRAP_PASSWORD:?Initialize local environment}
+      WORKER_DB_USER: ${WORKER_DB_USER:?Initialize workflow environment}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?Initialize workflow environment}
+      MIGRATION_USER: ${MIGRATION_USER:-identity_migrator}
+      MIGRATION_PASSWORD: ${MIGRATION_PASSWORD:?Initialize identity environment}
+    networks: [private]
+    command: ["npm", "run", "db:provision"]
+  db:
+    image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-football_context}
+      POSTGRES_USER: foundation_bootstrap
+      POSTGRES_PASSWORD: ${POSTGRES_BOOTSTRAP_PASSWORD:?Initialize .env using the documented script}
+      APP_DB_USER: ${POSTGRES_USER:-football_context}
+      APP_DB_PASSWORD: ${POSTGRES_PASSWORD:?Initialize .env using the documented script}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./docker/db/init.sql:/docker-entrypoint-initdb.d/01-app-role.sql:ro
+    networks:
+      - private
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  private:
+    internal: true
+  web:
+
+volumes:
+  media_storage:
+  postgres_data:
+  mailpit_data:

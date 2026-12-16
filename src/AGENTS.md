@@ -1,0 +1,2 @@
+# Source code instructions
+Inherit root AGENTS.md. Use strict TypeScript; organize by domain and separate browser-safe code from server-only code. Prefer server components for public content; client components only for real interaction. Validate inputs and authorize mutations at the server boundary. Do not leak database, secret, auth or draft data to clients. Use consistent design tokens, reusable components and accessible primitives. Keep migrations versioned and test behavior, not implementation details. Read relevant docs before changes.

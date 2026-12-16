@@ -1,0 +1,208 @@
+.workflow-actions,
+.publishing-status,
+.workflow-row-actions,
+.calendar-navigation,
+.time-zone-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.workflow-actions {
+  padding-block: 14px;
+}
+.workflow-actions .a-button {
+  white-space: normal;
+  text-align: start;
+}
+.publishing-status {
+  align-items: flex-start;
+}
+.schedule-summary {
+  padding: 12px;
+  border-inline-start: 3px solid var(--s-accent);
+  background: var(--a-tint);
+}
+.workflow-history {
+  padding-inline-start: 22px;
+  max-height: 440px;
+  overflow: auto;
+}
+.workflow-history li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--s-border);
+}
+.workflow-history small,
+.workflow-history a,
+.notification-list small {
+  display: block;
+  margin-block: 6px;
+}
+.private-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.readiness-blockers {
+  border-inline-start: 3px solid var(--s-accent);
+  padding-inline-start: 24px;
+}
+.time-zone-form {
+  margin-block: 20px;
+  padding: 18px;
+  background: var(--s-surface);
+  border: 1px solid var(--s-border);
+  border-radius: 14px;
+}
+.time-zone-form p {
+  flex-basis: 100%;
+  color: var(--s-muted);
+  margin: 0;
+}
+.calendar-workspace {
+  min-width: 0;
+}
+.calendar-navigation {
+  justify-content: space-between;
+  margin-block: 20px;
+}
+.calendar-navigation h2 {
+  font-size: 1.4rem;
+}
+.calendar-scroll {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--s-border);
+  border-radius: 14px;
+  background: var(--s-surface);
+}
+.calendar-month {
+  width: 100%;
+  min-width: 850px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.calendar-month caption {
+  padding: 12px;
+  text-align: start;
+  color: var(--s-muted);
+}
+.calendar-month th {
+  padding: 12px;
+  text-align: start;
+  background: var(--a-soft);
+  font-size: 0.8rem;
+}
+.calendar-month td {
+  height: 135px;
+  vertical-align: top;
+  padding: 8px;
+  border: 1px solid var(--s-border);
+  overflow-wrap: anywhere;
+}
+.calendar-month td[data-month="false"] {
+  background: var(--a-soft);
+}
+.calendar-month ul {
+  padding: 0;
+  list-style: none;
+}
+.calendar-month li {
+  margin-block: 8px;
+  padding: 8px;
+  border-inline-start: 3px solid var(--s-accent);
+  background: var(--a-tint);
+  border-radius: 4px;
+}
+.calendar-month li[data-kind="Deadline"] {
+  background: var(--a-soft);
+  border-inline-start-style: dashed;
+}
+.calendar-month li strong,
+.calendar-month li a,
+.calendar-month li small {
+  display: block;
+  margin-block: 4px;
+}
+.calendar-month li a,
+.calendar-agenda a {
+  text-decoration: underline;
+}
+.calendar-month small {
+  color: var(--s-muted);
+}
+.calendar-agenda {
+  padding-inline-start: 24px;
+}
+.calendar-agenda li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--s-border);
+}
+.calendar-agenda li strong {
+  min-width: 85px;
+}
+.notification-list {
+  padding: 0;
+  list-style: none;
+}
+.notification-list li {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px;
+  background: var(--s-surface);
+  border: 1px solid var(--s-border);
+  border-radius: 12px;
+  margin-block: 12px;
+}
+.notification-list li > div {
+  flex: 1;
+  min-width: 160px;
+}
+.notification-list a {
+  text-decoration: underline;
+  display: block;
+  margin-block: 8px;
+}
+.worker-status {
+  padding: 20px;
+  margin-block: 20px;
+}
+@media (max-width: 600px) {
+  .workflow-filters.a-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+  .workflow-filters.a-filters > .a-search {
+    grid-column: 1/-1;
+  }
+  .workflow-filters.a-filters > label:not(.a-search) {
+    width: auto;
+    min-width: 0;
+  }
+  .workflow-filters.a-filters select {
+    width: 100%;
+    min-width: 0;
+  }
+  .calendar-navigation {
+    align-items: flex-start;
+  }
+  .calendar-navigation h2 {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .workflow-row-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .time-zone-form input {
+    width: 100%;
+  }
+  .time-zone-form label {
+    max-width: 100%;
+  }
+}

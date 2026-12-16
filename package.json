@@ -1,0 +1,76 @@
+{
+  "name": "football-context",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.24.0 <25"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 0.0.0.0 --webpack",
+    "build": "next build --webpack",
+    "start": "next start --hostname 0.0.0.0",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "tsx --test tests/unit/*.test.ts",
+    "test:smoke": "node scripts/smoke.mjs",
+    "test:e2e": "playwright test",
+    "db:generate": "drizzle-kit generate",
+    "db:provision": "node scripts/db-provision.mjs",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "owner": "node --conditions=react-server --import tsx scripts/identity-cli.ts owner",
+    "staff:invite": "node --conditions=react-server --import tsx scripts/identity-cli.ts invite",
+    "test:integration": "node scripts/test-integration.mjs",
+    "editorial:seed": "node --conditions=react-server --import tsx scripts/seed-editorial.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1189.0",
+    "@better-auth/drizzle-adapter": "1.7.30",
+    "@fontsource/inter": "5.3.1",
+    "@fontsource/space-grotesk": "5.3.1",
+    "@tiptap/core": "3.35.2",
+    "@tiptap/extension-table": "3.35.2",
+    "@tiptap/html": "3.35.2",
+    "@tiptap/markdown": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/react": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
+    "better-auth": "1.7.30",
+    "drizzle-orm": "0.45.4",
+    "happy-dom": "21.0.4",
+    "lucide-react": "1.91.0",
+    "next": "16.5.1",
+    "nodemailer": "10.6.6",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanitize-html": "2.18.2",
+    "server-only": "0.0.1",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@next/eslint-plugin-next": "16.5.1",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/sanitize-html": "2.16.2",
+    "drizzle-kit": "0.31.11",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0"
+  }
+}

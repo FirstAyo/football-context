@@ -1,0 +1,17 @@
+{
+  admin off
+  auto_https disable_redirects
+}
+https://public.identity.test, https://admin.identity.test {
+  tls internal
+  reverse_proxy app:3000 {
+    header_up Host {host}
+    header_up X-Forwarded-Host {host}
+    header_up X-Forwarded-Proto https
+    header_up X-Internal-Proxy-Key {$TRUSTED_PROXY_TOKEN}
+    header_up X-Real-IP {remote_host}
+    header_up -Forwarded
+    header_up -X-Identity-Surface
+    header_up -X-Identity-Path
+  }
+}
