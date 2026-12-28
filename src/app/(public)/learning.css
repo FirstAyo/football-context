@@ -1,0 +1,290 @@
+.reader .learning-page {
+  --knowledge: var(--tint);
+  --learning-gap: 22px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reader .learning-page h1 {
+  font-size: clamp(2rem, 3.1vw, 2.75rem);
+}
+.reader .learning-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 22px;
+  min-height: 176px;
+  background: var(--knowledge);
+  border-radius: 10px;
+  padding: 21px 30px;
+  margin-bottom: 12px;
+}
+.reader .learning-heading p,
+.reader .learning-hero p {
+  color: var(--muted);
+  margin-top: 7px;
+  max-width: 63ch;
+}
+.reader .learning-hero > .pitch-lines {
+  position: static;
+  width: min(100%, 319px);
+  color: var(--link);
+  opacity: 0.56;
+  justify-self: end;
+}
+.reader .learning-hero > .photo {
+  aspect-ratio: 3 / 1;
+  border-radius: 8px;
+}
+.reader .learning-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 5px;
+}
+.reader .learning-actions a,
+.reader .learning-action,
+.reader .learning-topic-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--link);
+  font-weight: 700;
+}
+.reader .learning-action svg,
+.reader .learning-actions svg,
+.reader .learning-collection svg {
+  flex-shrink: 0;
+}
+.reader .learning-start {
+  margin-top: 12px;
+  padding-inline: 16px;
+  background: var(--link);
+  color: var(--paper);
+  border-radius: 7px;
+}
+.reader .learning-block {
+  margin-block: 34px;
+  min-width: 0;
+}
+.reader .learning-categories,
+.reader .learning-directory-results {
+  margin-top: 19px;
+}
+.reader .learning-directory-results {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.reader .learning-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--learning-gap);
+}
+.reader .learning-grid[data-tiles="category"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.reader .learning-grid[data-tiles="topic"] {
+  row-gap: 12px;
+}
+.reader .learning-collection {
+  min-width: 0;
+  background: var(--knowledge);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.reader [data-tiles="category"] .learning-collection {
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.reader .learning-collection > a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  min-height: 100%;
+  padding: 13px 15px;
+}
+.reader [data-tiles="category"] .learning-collection > a {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.reader .learning-collection:has(> .photo) > a {
+  min-height: 44px;
+}
+.reader .learning-collection > a:focus-visible {
+  outline-offset: -4px;
+}
+.reader .learning-collection strong {
+  display: block;
+  font:
+    700 clamp(1.125rem, 1.5vw, 1.25rem)/1.2 "Space Grotesk",
+    system-ui,
+    sans-serif;
+}
+.reader .learning-tile-description {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin-top: 5px;
+}
+.reader .learning-collection svg {
+  color: var(--link);
+}
+.reader .learning-collection .photo {
+  border-radius: 0;
+}
+.reader .learning-card h3,
+.reader .learning-order h3 {
+  font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+}
+.reader .learning-card > p,
+.reader .learning-row-excerpt {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin-top: 5px;
+}
+.reader .learning-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  color: var(--link);
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-block: 8px 4px;
+}
+.reader .learning-meta time {
+  color: var(--muted);
+  font-weight: 400;
+}
+.reader .learning-topic-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  padding: 2px 13px;
+  background: var(--knowledge);
+  border-radius: 7px;
+  margin-top: 13px;
+}
+.reader .learning-topic-links a {
+  font-size: 0.875rem;
+}
+.reader .learning-form {
+  flex-wrap: wrap;
+  margin-block: 12px 17px;
+}
+.reader .learning-heading + .learning-form {
+  max-width: 850px;
+}
+.reader .learning-form select {
+  width: auto;
+  max-width: 100%;
+}
+.reader .learning-form .discover-search {
+  display: block;
+  margin: 0;
+}
+.reader .learning-sequence[data-related="true"] {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+.reader .learning-order {
+  list-style: decimal;
+}
+.reader .learning-order > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.reader .learning-order > li:has(.photo) {
+  grid-template-columns: auto clamp(48px, 9vw, 96px) minmax(0, 1fr);
+}
+.reader .learning-order > li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.reader .learning-order .photo {
+  aspect-ratio: 4 / 3;
+}
+.reader .learning-order .learning-meta {
+  margin-top: 0;
+}
+.reader .learning-ordinal {
+  color: var(--link);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.reader .learning-related {
+  display: grid;
+  gap: 24px;
+  background: var(--knowledge);
+  padding: 16px;
+  border-radius: 8px;
+}
+.reader .learning-related .learning-grid {
+  grid-template-columns: 1fr;
+  gap: 2px;
+}
+.reader .learning-related .learning-collection > a {
+  border-top: 1px solid var(--line);
+  padding-inline: 5px;
+}
+.reader .learning-related .discover-section-title {
+  flex-wrap: wrap;
+}
+@media (max-width: 1024px) {
+  .reader .learning-grid,
+  .reader .learning-grid[data-tiles="category"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reader .learning-sequence[data-related="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 570px) {
+  .reader .learning-page {
+    --learning-gap: 16px;
+  }
+  .reader .learning-hero {
+    display: block;
+    min-height: 0;
+    padding: 15px 16px;
+  }
+  .reader .learning-hero > :is(.pitch-lines, .photo) {
+    display: none;
+  }
+  .reader .learning-block {
+    margin-block: 24px;
+  }
+  .reader .learning-grid,
+  .reader .learning-grid[data-tiles="category"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reader .learning-form .discover-search {
+    flex-basis: 100%;
+  }
+  .reader .learning-form select {
+    flex: 1 1 9rem;
+  }
+  .reader .learning-topic-links {
+    gap: 0 10px;
+  }
+  .reader .learning-topic-links strong {
+    font-size: 0.875rem;
+  }
+  .reader .learning-topic-links a:nth-of-type(n + 2):not(:last-child) {
+    display: none;
+  }
+  .reader .learning-form select {
+    font-size: 0.875rem;
+  }
+  .reader .learning-order > li {
+    gap: 8px;
+  }
+}

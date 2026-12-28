@@ -20,7 +20,9 @@ assert.deepEqual(await health.json(), {
 });
 const robots = await fetch(`${origin}/robots.txt`);
 assert.match(await robots.text(), /Disallow: \//);
-for (const path of ["/latest", "/not-implemented"]) {
+assert.equal((await fetch(origin + "/latest")).status, 200);
+assert.equal((await fetch(origin + "/rss.xml")).status, 200);
+for (const path of ["/articles/never-published-test", "/not-implemented"]) {
   assert.equal((await fetch(`${origin}${path}`)).status, 404);
 }
 const admin = await fetch(`${origin}/admin`, { redirect: "manual" });

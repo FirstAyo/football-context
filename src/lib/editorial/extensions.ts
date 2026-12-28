@@ -1,4 +1,5 @@
 import { Extension, Node, mergeAttributes } from "@tiptap/core";
+import type { DOMOutputSpec } from "@tiptap/pm/model";
 import StarterKit from "@tiptap/starter-kit";
 import {
   Table,
@@ -6,15 +7,18 @@ import {
   TableCell,
   TableHeader,
 } from "@tiptap/extension-table";
-import { safeLink } from "./content";
-export function editorialExtensions(mediaUrl: (id: string) => string) {
+import { safeContentLink } from "./content";
+export function editorialExtensions(
+  mediaUrl: (id: string) => string,
+  reading = false,
+) {
   return [
     StarterKit.configure({
       heading: { levels: [2, 3, 4, 5, 6] },
       link: {
         openOnClick: false,
         autolink: false,
-        isAllowedUri: (value) => safeLink(value),
+        isAllowedUri: (value) => safeContentLink(value),
       },
     }),
     Extension.create({
@@ -49,12 +53,24 @@ export function editorialExtensions(mediaUrl: (id: string) => string) {
       },
       renderHTML({ HTMLAttributes }) {
         const { caption, ...attrs } = HTMLAttributes;
-        return [
+        const table: DOMOutputSpec = [
           "table",
           attrs,
           ...(caption ? [["caption", String(caption)]] : []),
           ["tbody", 0],
         ];
+        return reading
+          ? [
+              "div",
+              {
+                "data-table-scroll": "",
+                role: "region",
+                tabindex: "0",
+                "aria-label": caption ? String(caption) : "Article table",
+              },
+              table,
+            ]
+          : table;
       },
     }).configure({ resizable: false, View: null }),
     TableRow,

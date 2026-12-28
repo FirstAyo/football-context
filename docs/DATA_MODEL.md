@@ -82,3 +82,24 @@ Approvals are immutable except invalidation timestamp, with a database trigger. 
 Tasks are one per article, with independent writer, reviewer, up to ten collaborators, instructions, priority, deadline, zone, status and CAS version. Active assignments grant bounded article read access; only the assigned writer with an editing grant gains edit access. Completed/cancelled assignments stop granting access unless creator/global grants already allow it. Maximum 1000 active assignments per person; assignment context is bounded. Assignment is never public authorship.
 
 Notifications are private per-recipient rows, unique by event and recipient; read operations are owner-scoped. Retry attempts produce history without repeatedly notifying staff; final outcome notifies relevant participants/requester. Public documents omit staff IDs, assignment information, feedback, review notes and canonical override reasons.
+
+## Phase 06 implemented relational model
+
+Migrations `0009_glossy_abomination.sql` and `0010_football_policy.sql` add 21 tables (57 total) and additive permissions/invariant triggers. Definitions are `football_classification`, `football_section_definition`, `football_category_suggestion`. Entity tables are `football_hub`, `football_hub_slug`, `football_season`, `football_membership`, `football_fixture`, `football_hub_section`. Working relationships are `football_article_hub`, `football_article_section`, `football_article_fixture`; revision reference guards are `football_revision_hub`, `football_revision_fixture`; immutable edition links are `football_publication_hub`, `football_publication_section`, `football_publication_fixture`. Curation uses `football_primary` and `football_featured`; aliases use `football_fixture_alias` and append-only `football_alias_event`.
+
+Composite foreign keys ensure hub kind, supported section kind, season/competition and team relationships. Unique indexes reserve canonical/historical slugs, a season key per competition, at most one current season, one primary per target, and unique featured article/order positions. Fixtures reject identical teams; strict membership is verified by services and database triggers. Verified exceptions require a separate privileged grant and a recorded explanation; retaining an unchanged exception does not require re-verification. Dates are validated and kickoff is stored in UTC with the entered IANA zone. Rescheduling preserves UUIDs.
+
+Archive retains relationships; restore does not infer membership or republish content. Only archived unused records may be deleted. Restrictive foreign keys protect seasons, membership, aliases, current/revision/publication article references and curation. Deleting an unused hub removes its private section/slug configuration transactionally; a referenced hub fails as a whole. Revision guards cascade only when the existing revision-retention policy prunes a revision. Articles and immutable publication history never cascade away with entity deletion.
+
+The maintenance-only `npm run football:seed` is audited/idempotent: nine classification definitions and nineteen default sections; category suggestions reference existing category UUIDs after initial slug-based mapping. Existing nine categories/ten topics remain intact. No factual competitions, teams, memberships, fixtures, authors, articles or copyrighted assets are seeded.
+
+## Publication settings
+Migration 0011 adds editorial_site_settings with a primary key, integer version, JSONB configuration and update timestamp. Absence selects defaults. The public row stores ordered controls and institutional text. A stale version returns 409. Preferred slugs confer no visibility rights.
+
+## Phase 07.4 public discovery projections
+
+Public directory searches use eligible identity names, short names and public alternative names. Membership filters use eligible teams, competitions and seasons in the same relationship. Article modules read the current immutable publication and its normalized placements. Enabled section order and active primary/featured selection apply at render time. Match archive filters join a single eligible fixture per matching published association. The fixture status and rescheduled UTC kickoff remain independent of the edition's recorded analysis type.
+
+## Phase 07.5 category, topic and series reads
+
+An education category restricts the single primary snapshotted identity. Topics can cross categories through published article assignments. Each active edition has at most one series membership with a published position. Read order uses position, then publication activation time and edition ID, and public numbering closes any gap left by a draft or withdrawn member. Topic and series discovery require at least one eligible public member and a nonarchived live identity. This checkpoint adds no schema.

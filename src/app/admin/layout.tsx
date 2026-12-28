@@ -4,6 +4,7 @@ import "./studio.css";
 import "./workspace.css";
 import "./editorial.css";
 import "./workflow.css";
+import "./football.css";
 export function generateMetadata(): Metadata {
   const site = identityConfig();
   return {

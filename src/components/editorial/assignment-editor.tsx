@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Dialog, Field } from "../admin/primitives";
 import { localDateTime } from "@/lib/editorial/workflow";
 import type { workflowDetails } from "@/server/editorial/workflow";
@@ -23,7 +23,7 @@ export function AssignmentEditor({
 }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setBusy(true);

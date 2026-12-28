@@ -1,4 +1,14 @@
 export const permissions = {
+  "football.view": "View football entities and relations",
+  "competitions.manage": "Manage independent competitions",
+  "teams.manage": "Manage independent teams",
+  "seasons.manage": "Manage seasons and historical memberships",
+  "fixtures.manage": "Manage independent fixtures",
+  "fixtures.override-membership": "Verify exceptional fixture membership",
+  "sections.manage": "Configure supported hub sections",
+  "articles.associate": "Associate authorized articles with football entities",
+  "placements.manage": "Manage effective primary and featured placements",
+  "aliases.manage": "Verify and manage independent fixture aliases",
   "studio.access": "Enter the editorial studio",
   "staff.invite": "Invite staff with permitted roles",
   "staff.roles": "Assign staff roles",
@@ -44,6 +54,8 @@ export const permissions = {
 } as const;
 export type Permission = keyof typeof permissions;
 const writing: Permission[] = [
+  "football.view",
+  "articles.associate",
   "studio.access",
   "articles.create",
   "articles.edit-own",
@@ -58,6 +70,13 @@ const writing: Permission[] = [
   "calendar.read",
 ];
 const editorial: Permission[] = [
+  "competitions.manage",
+  "teams.manage",
+  "seasons.manage",
+  "fixtures.manage",
+  "sections.manage",
+  "placements.manage",
+  "aliases.manage",
   ...writing,
   "articles.edit-any",
   "articles.review",

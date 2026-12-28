@@ -1,0 +1,10 @@
+services:
+  db:
+    volumes:
+      - ./docker/db/demo.sql:/docker-entrypoint-initdb.d/02-demo.sql:ro
+  identity-tools:
+    environment:
+      DEMO_PROJECT: ${DEMO_PROJECT:?Use the demo launcher}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Use the demo launcher}
+    volumes:
+      - ./.test-fixtures/local-demo:/demo

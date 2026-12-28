@@ -38,7 +38,7 @@ try {
       process.env.POSTGRES_USER ?? "football_context",
     );
     const names = await client.query<{ tablename: string }>(
-      "SELECT tablename FROM pg_tables WHERE schemaname='public' AND (tablename LIKE 'staff_%' OR tablename LIKE 'editorial_%')",
+      "SELECT tablename FROM pg_tables WHERE schemaname='public' AND (tablename LIKE 'staff_%' OR tablename LIKE 'editorial_%' OR tablename LIKE 'football_%')",
     );
     await client.query("BEGIN");
     try {
@@ -54,11 +54,21 @@ try {
           "editorial_publication",
           "editorial_approval_media",
           "editorial_delivery_event",
+          "football_publication_hub",
+          "football_publication_section",
+          "football_publication_fixture",
+          "football_alias_event",
         ].includes(tablename)
           ? "SELECT, INSERT"
           : tablename === "editorial_article_revision"
             ? "SELECT, INSERT, DELETE"
-            : ["staff_permission", "staff_setup"].includes(tablename)
+            : [
+                  "staff_permission",
+                  "staff_setup",
+                  "football_classification",
+                  "football_section_definition",
+                  "football_category_suggestion",
+                ].includes(tablename)
               ? "SELECT"
               : "SELECT, INSERT, UPDATE, DELETE";
         await client.query(
@@ -82,12 +92,20 @@ try {
             "editorial_article_author",
             "staff_user_role",
             "staff_role_permission",
+            "football_hub",
+            "football_hub_section",
+            "football_fixture",
+            "football_season",
+            "football_membership",
           ];
           const insertOnly = [
             "editorial_publication",
             "editorial_workflow_event",
             "editorial_delivery_event",
             "staff_audit",
+            "football_publication_hub",
+            "football_publication_section",
+            "football_publication_fixture",
           ];
           const mutable = [
             "editorial_publishing_job",
@@ -106,6 +124,10 @@ try {
           if (mutable.includes(tablename))
             await client.query(
               `GRANT SELECT,INSERT,UPDATE ON TABLE ${escapeIdentifier(tablename)} TO ${worker}`,
+            );
+          if (tablename === "football_primary")
+            await client.query(
+              `GRANT SELECT,UPDATE(article_id,pending_article_id,pending_version,pending_by,version,updated_at) ON football_primary TO ${worker}`,
             );
         }
         await client.query(

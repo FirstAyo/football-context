@@ -184,7 +184,14 @@ export default function RichEditor({
     </button>
   );
   function exportMarkdown() {
-    const clone = structuredClone(editor!.getJSON()) as EditorialDocument;
+    if (!editor) return;
+    let clone: EditorialDocument;
+    try {
+      clone = parseDocument(editor.getJSON());
+    } catch {
+      setError("Correct unsupported formatting before exporting Markdown.");
+      return;
+    }
     function simplify(node: EditorialNode): EditorialNode {
       if (node.type === "mediaImage")
         return {
@@ -231,9 +238,9 @@ export default function RichEditor({
     }
   }
   function replaceText() {
-    if (!find) return;
+    if (!editor || !find) return;
     const matches: { from: number; to: number }[] = [];
-    editor!.state.doc.descendants((node, pos) => {
+    editor.state.doc.descendants((node, pos) => {
       if (node.isText && node.text) {
         let offset = 0;
         for (;;) {
@@ -244,10 +251,10 @@ export default function RichEditor({
         }
       }
     });
-    const tr = editor!.state.tr;
+    const tr = editor.state.tr;
     for (const match of matches.reverse())
       tr.insertText(replace, match.from, match.to);
-    editor!.view.dispatch(tr);
+    editor.view.dispatch(tr);
     setNotice(
       `Replaced ${matches.length} matching text segments (up to 200 per operation).`,
     );

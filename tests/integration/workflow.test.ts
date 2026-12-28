@@ -1,4 +1,5 @@
-﻿import assert from "node:assert/strict";
+import { GET as rss } from "../../src/app/(public)/rss.xml/route";
+import assert from "node:assert/strict";
 import { test, after } from "node:test";
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -40,6 +41,7 @@ import {
 import {
   publishedContent,
   publishedRedirect,
+  sitemapArticles,
   deliveryChanges,
 } from "../../src/server/editorial/published";
 import {
@@ -222,6 +224,29 @@ test("editorial publication lifecycle and durable worker boundaries", async (t) 
       await act(owner, directId, "publish");
       const [edition] = await publishedContent({ id: directId });
       assert.equal(edition.title, "Owner direct publication");
+      assert.ok((await (await rss()).text()).includes(edition.url));
+      assert.equal(
+        (await sitemapArticles()).some((row) => row.slug === edition.slug),
+        edition.seo.index,
+      );
+      assert.equal(
+        (await publishedContent({ term: "Owner direct publication" }))[0].id,
+        directId,
+      );
+      assert.equal(
+        (
+          await publishedContent({
+            archive: { kind: "authors", slug: edition.authors[0].slug },
+          })
+        )[0].id,
+        directId,
+      );
+      assert.equal(
+        (
+          await publishedContent({ preferred: ["missing-slug", edition.slug] })
+        )[0].id,
+        directId,
+      );
       assert.equal(edition.authors[0].name, "Independent reporter");
       assert(!JSON.stringify(edition).includes("createdBy"));
       assert(!JSON.stringify(edition).includes("canonicalReason"));
@@ -269,6 +294,16 @@ test("editorial publication lifecycle and durable worker boundaries", async (t) 
         0,
       );
       assert.equal(await publishedRedirect("private-working-slug"), null);
+      assert.equal(
+        (await publishedContent({ term: "Private working update" })).length,
+        0,
+      );
+      assert.ok(!(await (await rss()).text()).includes("private-working-slug"));
+      assert.ok(
+        !(await sitemapArticles()).some(
+          (row) => row.slug === "private-working-slug",
+        ),
+      );
     },
   );
   await t.test(
@@ -278,6 +313,11 @@ test("editorial publication lifecycle and durable worker boundaries", async (t) 
       await act(owner, directId, "publish");
       const after = (await publishedContent({ id: directId }))[0];
       assert.equal(after.title, "Private working update");
+      assert.ok((await (await rss()).text()).includes(after.url));
+      assert.equal(
+        (await publishedContent({ term: "Private working update" }))[0].id,
+        directId,
+      );
       assert.equal(after.publishedAt, before.publishedAt);
       assert(after.modifiedAt >= before.modifiedAt);
       assert.equal((await publishedRedirect(before.slug))?.url, after.url);
@@ -630,7 +670,22 @@ test("editorial publication lifecycle and durable worker boundaries", async (t) 
         localTime: at(),
         timeZone: "UTC",
       });
+      const [previous] = await publishedContent({ id: directId });
       await act(owner, directId, "unpublish");
+      assert.ok(!(await (await rss()).text()).includes(previous.url));
+      assert.ok(
+        !(await sitemapArticles()).some((row) => row.slug === previous.slug),
+      );
+      assert.ok(
+        !(await publishedContent({ term: previous.title })).some(
+          (row) => row.id === directId,
+        ),
+      );
+      assert.ok(
+        !(await publishedContent({ preferred: [previous.slug] })).some(
+          (row) => row.id === directId,
+        ),
+      );
       assert.equal((await publishedContent({ id: directId })).length, 0);
       await act(owner, id, "schedule", { localTime: at(), timeZone: "UTC" });
       const current = await readArticle(headers(owner), id);

@@ -45,8 +45,15 @@ import {
   objectStorage,
   checkStorage,
 } from "../../src/server/editorial/storage";
-import { renderDocument } from "../../src/server/editorial/render";
-import { emptyDocument, articleInput } from "../../src/lib/editorial/content";
+import {
+  renderDocument,
+  renderPublishedDocument,
+} from "../../src/server/editorial/render";
+import {
+  emptyDocument,
+  articleInput,
+  parseDocument,
+} from "../../src/lib/editorial/content";
 import { recoveryMaterial } from "../../src/server/editorial/recovery";
 import {
   GET,
@@ -448,6 +455,110 @@ test("editorial persistence, permissions, sanitization and private object storag
   })
     .png()
     .toBuffer();
+  await t.test(
+    "published article rendering preserves safe semantics and snapshot media",
+    () => {
+      const imageId = randomUUID(),
+        reserved = randomUUID();
+      const body = parseDocument({
+        type: "doc",
+        content: [
+          {
+            type: "heading",
+            attrs: { level: 2, id: "safe-anchor" },
+            content: [{ type: "text", text: "Guide" }],
+          },
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: "Jump to guide",
+                marks: [{ type: "link", attrs: { href: "#safe-anchor" } }],
+              },
+            ],
+          },
+          {
+            type: "table",
+            attrs: { caption: "Published data" },
+            content: [
+              {
+                type: "tableRow",
+                content: [
+                  {
+                    type: "tableHeader",
+                    content: [
+                      {
+                        type: "paragraph",
+                        content: [{ type: "text", text: "Column" }],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            type: "mediaImage",
+            attrs: { mediaId: imageId, caption: "Author caption" },
+          },
+          {
+            type: "mediaImage",
+            attrs: { mediaId: reserved, alt: "Unavailable" },
+          },
+        ],
+      });
+      const rendered = renderPublishedDocument(body, [
+        {
+          id: imageId,
+          width: 800,
+          height: 600,
+          alt: "A view of the pitch",
+          caption: "Media caption",
+          credit: "Photographer credit",
+          license: "Test license",
+          sourceUrl: "",
+        },
+      ]);
+      assert.match(rendered.html, /<h2 id="safe-anchor">Guide<\/h2>/);
+      assert.match(rendered.html, /href="#safe-anchor"/);
+      assert.match(
+        rendered.html,
+        /role="region"[^>]*aria-label="Published data"/,
+      );
+      assert.match(rendered.html, /<caption>Published data<\/caption>/);
+      assert.match(rendered.html, /<th/);
+      assert.match(rendered.html, /width="800" height="600"/);
+      assert.match(rendered.html, /Author caption · Photographer credit/);
+      assert(!rendered.html.includes(reserved));
+      const legacy = renderPublishedDocument(
+        {
+          type: "doc",
+          content: [
+            {
+              type: "script",
+              content: [{ type: "text", text: "invalid script" }],
+            },
+            {
+              type: "paragraph",
+              content: [
+                {
+                  type: "text",
+                  text: "<b>Text</b>",
+                  marks: [
+                    { type: "link", attrs: { href: "javascript:alert(1)" } },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        [],
+      );
+      assert.match(legacy.html, /&lt;b&gt;Text&lt;\/b&gt;/);
+      assert.doesNotMatch(legacy.html, /invalid script|javascript:|<script/);
+    },
+  );
   await t.test(
     "supported raster decoders strip source metadata and bound dimensions",
     async () => {

@@ -64,6 +64,27 @@
       "when": 1797196618815,
       "tag": "0008_workflow_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797397731145,
+      "tag": "0009_glossy_abomination",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797398041138,
+      "tag": "0010_football_policy",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797764674933,
+      "tag": "0011_publication_settings",
+      "breakpoints": true
     }
   ]
 }

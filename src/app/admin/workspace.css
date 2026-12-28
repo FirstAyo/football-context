@@ -1482,3 +1482,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+.site-controls{max-width:52rem;margin:auto;display:grid;gap:1rem;overflow-wrap:anywhere}
+.site-controls details,.site-controls section{padding:1rem;border:1px solid currentColor;border-radius:.5rem}
+.site-controls :is(input:not([type=checkbox]),textarea,select){display:block;width:100%;padding:.65rem;background:transparent;color:inherit;border:1px solid currentColor;border-radius:.3rem}
+.site-controls label{display:block;margin:.8rem 0}
+.site-controls summary{cursor:pointer;min-height:44px}
+.site-controls h1{font-size:1.8rem}
+.site-controls h2{font-size:1.35rem;margin-bottom:1rem}

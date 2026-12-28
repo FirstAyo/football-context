@@ -103,3 +103,26 @@ Working edits clear the current approval pointer. A previously scheduled immutab
 Private server contracts are `publishedContent`, `publishedRedirect`, `publishedMediaEligibility` and `deliveryChanges` in `src/server/editorial/published.ts`. They are future Phase 07/09 interfaces, not permission to read private revisions or access GreenBall360. Redirects originate only from previously published slugs. The delivery log records invalidation intent in the publication transaction; actual public cache/partner delivery belongs to later phases.
 
 The internal `deliveryChanges` cursor is `{at, id}`: UTC timestamp with PostgreSQL microsecond precision plus UUID, ordered lexicographically. Returned `createdAt` strings preserve all six fractional digits. Consumers resume using the last event timestamp/id; tied timestamps cannot drop records. Publication/invalidation remains transactional; a future dispatcher must retain its cursor and deduplicate event IDs. No dispatcher or public cache adapter is introduced here.
+
+## Phase 06 football domain
+
+`src/server/football` owns entities, section configuration, revision associations, curation and fixture aliases. Thin authenticated route adapters use `/admin/api/football/*`; independent public server reads have no anonymous HTTP adapter. The single modular Next.js application and separate administrative layout/origin contract remain intact.
+
+A shared `football_hub` identity discriminates competition/team with composite kind constraints. Leagues are competition classifications. Seasons belong to one competition; memberships belong to an exact season. Fixtures reference stable independent UUIDs and validated season/competition/home/away relationships. There is no live provider or score feed.
+
+Article-owned relationships and section/request choices participate in working snapshots, retained revisions, exact approvals and immutable publication documents. Publication materializes indexed edition associations atomically with the existing availability pointer. A working save cannot change the public edition. Old publications without a football field remain readable. Older clients omitting the field preserve existing relationships; explicit empty relationships remove them in a new working revision.
+
+Hub readiness/visibility, enabled sections and curated selections are separately managed live configuration. Public projections filter frozen relationships through current visibility without mutating immutable editions. Hiding a hub/section removes its discovery placements; it does not unpublish the article's canonical edition. Restored hubs remain private until explicitly configured. Read services deduplicate via EXISTS and use bounded, deterministic pagination.
+
+One primary row per hub/fixture holds the configured current article and an optional pending exact article version. Preparing a draft preserves the current selection. Publication promotes a matching pending version only when associations/type remain appropriate and the preparing curator retains verified, MFA-enabled placement authority. CAS versions, transaction advisory lock 740202 and unique indexes serialize competing choices. Featured ordering is independent configuration; only eligible associated published editions are returned. Requests in the editor never grant curation authority.
+
+## Phase 07 public routes
+Server Components under src/app/(public) read the editorial publication projection and visible football hubs. Public layouts use the reader_theme cookie only. Display derivatives are separately authorized on each request. The admin site screen saves validated configuration through /api/site on the administrative surface. Neither a page cache nor a worker callback is necessary for current server reads.
+
+## Phase 07.4 public football routing
+
+Competition and team hubs resolve eligible canonical slugs and honor historical slug reservations. Shareable section views use existing section keys in the query string. Competition membership views use the named season key. Leagues remains a collection of competition entities. Match Analysis has separate pre-match and post-match archive paths backed by one reader and existing edition relationships. The former exact type-query URLs map to the equivalent archive and retain their filters and page. Each story has one canonical route at /articles/[slug].
+
+## Phase 07.5 Knowledge Centre
+
+Server Components share the reader shell and call the bounded learning projection in src/server/editorial/knowledge.ts. Learning routes use stable education UUIDs and checked live taxonomy identity, while rendered articles and sequence order use eligible publication snapshots. Dedicated collection and card projections avoid fetching full article bodies for discovery. The public reader does not join working article relation tables. Pagination and filters use GET. The existing protected media route remains the final delivery authority.

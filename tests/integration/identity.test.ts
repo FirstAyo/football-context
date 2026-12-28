@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { test, after } from "node:test";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
@@ -92,9 +92,11 @@ test("isolated identity lifecycle, permissions and failure paths", async (t) => 
       const tables = await runtime.query<{ tablename: string }>(
         "SELECT tablename FROM pg_tables WHERE schemaname='public'",
       );
-      assert.equal(tables.rows.length, 36);
+      assert.equal(tables.rows.length, 58);
+      assert.equal(tables.rows.filter(row=>row.tablename.startsWith("football_")).length,21);
       assert.equal(tables.rows.filter(row=>row.tablename.startsWith("staff_")).length,14);
-      assert.equal(tables.rows.filter(row=>row.tablename.startsWith("editorial_")).length,22);
+      assert.equal(tables.rows.filter(row=>row.tablename.startsWith("editorial_")).length,23);
+      assert.ok(tables.rows.some(row=>row.tablename==="editorial_site_settings"));
       for (const statement of [
         "CREATE TABLE public.forbidden_table (id integer)",
         "SELECT rolpassword FROM pg_authid",

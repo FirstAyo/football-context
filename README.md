@@ -33,6 +33,21 @@ Default browser URL: **http://localhost:3000**. Health: **http://localhost:3000/
 
 Staff login: **http://localhost:3000/admin/login**. Protected entry: **http://localhost:3000/admin**. Local email capture: **http://localhost:8025** (no SMTP host port, no external delivery). No default staff account/password is created.
 
+## VS Code TypeScript setup (Docker toolchain)
+
+The application runs in Docker. VS Code on the host also needs the project's locked TypeScript SDK, dependencies and generated Next.js declarations. A clean checkout or Docker-only install does not create these host editor files. Run the following from this repository in PowerShell or Linux after initializing local environment configuration:
+
+```sh
+docker compose --profile tools build identity-tools
+docker compose --profile tools run --rm --no-deps -v .:/workspace identity-tools node /workspace/scripts/setup-editor.mjs
+tar -xzf node_modules/.editor-toolchain.tar.gz -C node_modules
+docker compose --profile tools run --rm --no-deps -v .:/workspace identity-tools node /workspace/scripts/setup-editor.mjs --typegen
+```
+
+In VS Code, run **TypeScript: Select TypeScript Version → Use Workspace Version**, then **TypeScript: Restart TS Server** if old errors remain. `.vscode/settings.json` points to the locked workspace SDK; the Next.js plugin remains enabled. The ignored host dependency copy is for editor analysis only: its native binaries target Linux. Keep app commands in Docker; `compose.dev.yaml` uses its own dependency volume. Repeat this setup after lockfile changes, and regenerate declarations after route changes. Never hand-edit `next-env.d.ts` or add module stubs to hide missing dependencies.
+
+Project-wide editor-style suggestions and deprecations can be checked inside Docker with `npm run audit:types`, alongside `npm run typecheck` and `npm run lint`. This language-service scan complements the actual VS Code Problems view; it does not load editor extensions or replace the Next.js plugin's editor checks.
+
 ## Initial owner and staff invitations
 
 After the setup above, use the controlled maintenance CLI. On Windows PowerShell:
@@ -204,3 +219,50 @@ Phase 05 adds independent review, direct owner publication, immutable public edi
 
 Existing installations must initialize the additive workflow environment, provision the worker role, apply migrations and start the worker. See [deployment commands](docs/DEPLOYMENT.md), [workflow model](docs/DATA_MODEL.md), [implementation report](docs/PHASE_05_REPORT.md) and [progress](docs/PROGRESS.md). Preserve all current Docker volumes and owner credentials.
 
+
+## Phase 06 football administration
+
+Phase 06 adds working administrative competitions, teams, seasons and fixtures with independent section/curation controls and article placement preview. Public football pages and live integrations remain later phases. Read [the implementation report](docs/PHASE_06_REPORT.md) for actual verification and limitations.
+
+From the project root, using existing private local environment files:
+
+```powershell
+docker compose --profile tools build app worker identity-tools
+docker compose --profile tools run --rm identity-tools npm run db:migrate
+docker compose --profile tools run --rm identity-tools npm run football:seed
+docker compose --profile local up -d --wait app worker db storage mailpit
+```
+
+`football:seed` creates only audited supported definitions/suggestions, never factual football records. Do not recreate volumes or reset the owner. Local URLs (default configurable port): [competitions](http://localhost:3000/admin/competitions), [teams](http://localhost:3000/admin/teams), [seasons](http://localhost:3000/admin/seasons), [fixtures](http://localhost:3000/admin/fixtures), [articles](http://localhost:3000/admin/articles). Sign in with your existing staff account and MFA. General articles remain valid without football associations. Production uses clean administrative host URLs with the existing origin/proxy configuration.
+
+For manual review, deliberately enter verified data, create season memberships before strict fixtures, check saved section labels/reordering after reload, associate articles with explicit section confirmation and inspect Preview destinations. Draft primary requests need separate authorized curation and eligible publication. Archive/restore retains history; only unused archived records can be deleted. Synthetic automated data is isolated from this development database.
+
+Phase 06 verification complete (2026-12-16): 25 unit, 76 integration, 17 HTTPS browser and 6 localhost login checks pass; lint/types/build, audit (0 findings), migrations/drift, Compose, smoke and data-preservation checks pass. The local application is running; use your original account/MFA. See report section 22 for the ten-step manual checklist and section 23 for unverified human/production gates. Phase 07 has not started.
+
+### Phase 07 reader preview
+See [the implementation report](docs/PHASE_07_REPORT.md) for current limits. Local routes include /latest, /search and /knowledge. Owners manage the publication at /admin/site. Institutional pages require approved content and explicit visibility. Production indexing stays off.
+
+### Phase 07.1 local editorial demo
+
+The normal site at http://localhost:3000 remains independent. Open **http://127.0.0.1:3001** for the fictional edition, using the numeric host for cookie separation. See [demo operations and screenshots](docs/PHASE_07_1_REPORT.md). Use Node 22.23 or newer and Docker Desktop. From the project root in PowerShell run the following for first installation only.
+
+```powershell
+node scripts/demo.mjs start
+& ./scripts/demo/photos.ps1
+node scripts/demo.mjs seed
+node scripts/demo.mjs check
+```
+
+For an existing installation use `node scripts/demo.mjs start` or `node scripts/demo.mjs stop`. The demo owner invitation command is `node scripts/demo.mjs invite`. Read only the demo Mailpit inbox at http://127.0.0.1:8026 and complete enrollment and MFA. Protect local demo files as credentials.
+
+## Phase 07.3 local article review
+
+Open the populated demo at http://127.0.0.1:3001. Use Transfers, Match Analysis and Knowledge Centre to compare the three article layouts in the shared reader. The main development site at http://localhost:3000 uses its own content and accounts. See the [Phase 07.3 report](docs/PHASE_07_3_REPORT.md) for exact demo article URLs, screenshots, Docker verification and manual review steps.
+
+## Phase 07.4 discovery review
+
+Use the populated demo at http://127.0.0.1:3001 to review Leagues, Competitions, Teams and the Match Analysis centre. The index and hub filters are ordinary shareable GET links. See the [Phase 07.4 report](docs/PHASE_07_4_REPORT.md) for route and filter keys, screenshots, verification commands and local review steps.
+
+## Phase 07.5 learning review
+
+The populated demo serves the Knowledge Centre at http://127.0.0.1:3001/knowledge, topics at http://127.0.0.1:3001/topics and article series at http://127.0.0.1:3001/series. The [implementation report](docs/PHASE_07_5_REPORT.md) maps the four category routes, aliases, editorial controls and local verification.

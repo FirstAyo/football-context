@@ -21,6 +21,7 @@ import type { WorkflowState } from "../../lib/editorial/workflow";
 const time = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date" });
 export type PublishedDocument = {
+  football?: import("../../lib/football/contracts").PublishedFootball;
   id: string;
   title: string;
   subtitle: string;

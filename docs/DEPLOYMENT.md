@@ -1,5 +1,7 @@
 # Local Docker and future VPS
 
+Host editor preparation is documented in [README: VS Code TypeScript setup](../README.md#vs-code-typescript-setup-docker-toolchain). Dependencies and Next.js declarations must be available to the editor as well as to containers. The editor helper exports the locked Linux tools image without connecting to the database, changing volumes or installing host application runtimes. Extract its archive on the host for performance, then generate declarations through Docker. Rebuild the tools image whenever the lockfile changes; the helper rejects a mismatched lockfile. The copied native binaries are not a Windows runtime. No editor setup is needed on the VPS, and no deployment architecture changes follow from this audit.
+
 Current Phase 05 installations: read the **Phase 05 worker operations** section below before invoking Compose. Initialize its additive workflow variables after identity/editorial initialization; provision and migrate before starting the worker. Earlier phase command blocks are retained as historical setup steps.
 
 ## Phase 04 editorial/storage upgrade
@@ -101,3 +103,14 @@ For isolated checks, use `.env.test` with `compose.test.yaml`: build app/worker/
 
 
 
+
+## Phase 06 upgrade and local verification
+
+No new service, environment secret or network port is required. Build the existing app/worker/tools, run additive migrations, then maintenance-only `npm run football:seed`, and start the normal local services as shown in README. Keep PostgreSQL/media/Mailpit volumes and owner credentials intact. Migrations 0009/0010 extend app/worker grants without granting schema ownership or definition writes to runtime. The seed is safe to rerun and creates no factual entities. Capture/compare local preservation fingerprints with `scripts/check-football-upgrade.mjs --before` / without the flag around the upgrade; it prints counts only and keeps hashes in ignored fixtures.
+
+Isolated verification uses existing `.env.test` and `compose.test.yaml`: build app/worker/tools/browser; run tools `npm run db:migrate`, `npm run editorial:seed`, `npm run football:seed`; start app/proxy/worker; run tools `npm run test:integration`; run tools `node --conditions=react-server --import tsx scripts/setup-browser.ts` once; run browser suite. Do not rotate invitation fixtures mid-suite. Set `TEST_SUITE=football` on a tools run for a fresh football-only database. Never point isolated tests at the normal database. Exact executed commands/results are in PHASE_06_REPORT.
+
+The production dedicated admin-origin routing, secure host-only session, noindex/private headers and controlled Nginx/Caddy proxy contract remain unchanged. No public football adapter, live external API credentials, provider job, deployment or independent service split is introduced. Before a future split, coordinate migrations, edition/cache invalidation, module packaging and separate runtime credentials deliberately.
+
+## Phase 07 local upgrade
+Build app and identity-tools with the tools profile, run identity-tools npm run db:migrate, then refresh the app. Preserve the database and object store. Never run setup-browser against normal data. See PHASE_07_REPORT.md for verification status.

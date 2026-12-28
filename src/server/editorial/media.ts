@@ -4,6 +4,7 @@ import sharp from "sharp";
 import { and, asc, desc, eq, sql, count, inArray, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { editorialDb as db, type EditorialDb } from "./db";
+import { hub as footballHub } from "../football/schema";
 import {
   mediaAsset,
   mediaFolder,
@@ -271,7 +272,16 @@ export async function authorizedAsset(headers: Headers, id: string) {
         ),
       )
       .limit(1);
-    if (!draftRefs.length && !historyRefs.length)
+    const entityRefs = actor.permissions.has("football.view")
+      ? await db
+          .select({ id: footballHub.id })
+          .from(footballHub)
+          .where(
+            sql`${footballHub.logoId}=${id} OR ${footballHub.coverId}=${id}`,
+          )
+          .limit(1)
+      : [];
+    if (!draftRefs.length && !historyRefs.length && !entityRefs.length)
       permit(actor, "media.read-any");
   }
   return { actor, asset };
@@ -289,8 +299,10 @@ export async function deliverMedia(
     throw new EditorialError(404, "missing", "Image unavailable");
   return getImage(id, variant);
 }
-const referenceCount = (id: SQL) =>
+const editorialReferenceCount = (id: SQL) =>
   sql<number>`((SELECT count(*) FROM editorial_approval_media am WHERE am.media_id=${id})+(SELECT count(*) FROM editorial_media_usage u WHERE u.media_id=${id})+(SELECT count(*) FROM editorial_collection c WHERE c.featured_image_id=${id})+(SELECT count(*) FROM editorial_author a WHERE a.image_id=${id})+(SELECT count(*) FROM editorial_article a WHERE (a.featured_image_id=${id} OR a.social_image_id=${id}) AND NOT EXISTS(SELECT 1 FROM editorial_media_usage u WHERE u.media_id=${id} AND u.article_id=a.id)))::int`;
+const referenceCount = (id: SQL) =>
+  sql<number>`(${editorialReferenceCount(id)}+(SELECT count(*) FROM football_hub h WHERE h.logo_id=${id} OR h.cover_id=${id}))::int`;
 export async function mediaReferences(tx: EditorialDb, id: string) {
   const [row] = await tx
     .select({ total: referenceCount(sql`${mediaAsset.id}`) })

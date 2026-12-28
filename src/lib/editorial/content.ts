@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { footballInput, emptyFootball } from "../football/contracts";
 export type EditorialNode = {
   type: string;
   attrs?: Record<string, unknown>;
@@ -47,6 +48,29 @@ export function safeLink(value: string) {
     return false;
   }
 }
+const reservedHeadingIds = new Set([
+  "main",
+  "top",
+  "article-prose",
+  "article-progress",
+]);
+export function safeHeadingId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length <= 180 &&
+    /^[\p{L}\p{N}][\p{L}\p{N}\p{M}_.:-]*$/u.test(value) &&
+    !reservedHeadingIds.has(value)
+  );
+}
+export function safeContentLink(href: string) {
+  if (!href.startsWith("#")) return safeLink(href);
+  try {
+    return safeHeadingId(decodeURIComponent(href.slice(1)));
+  } catch {
+    return false;
+  }
+}
+
 export const urlField = z
   .string()
   .max(2048)
@@ -206,7 +230,7 @@ export function parseDocument(input: unknown): EditorialDocument {
       if (mark.type === "link") {
         mark.attrs = z
           .object({
-            href: z.string().max(2048).refine(safeLink),
+            href: z.string().max(2048).refine(safeContentLink),
             articleId: z.uuid().nullable().optional(),
             target: z.enum(["_blank", "_self"]).nullable().optional(),
             rel: z.string().max(100).nullable().optional(),
@@ -238,17 +262,35 @@ export function documentFacts(body: EditorialDocument) {
     n.text ?? (n.content ?? []).map(nodeText).join("");
   const counts = new Map<string, number>();
   const usedIds = new Set<string>();
+  const storedIds = new Set<string>();
+  function reserve(node: EditorialNode) {
+    if (node.type === "heading" && safeHeadingId(node.attrs?.id))
+      storedIds.add(node.attrs.id);
+    for (const child of node.content ?? []) reserve(child);
+  }
+  reserve(body);
   function walk(node: EditorialNode) {
     if (node.type === "heading") {
-      const value = nodeText(node);
-      const base = slugify(value) || "section";
+      const value = nodeText(node).trim();
+      const normalized =
+        slugify(value) ||
+        value
+          .normalize("NFC")
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}\p{M}]+/gu, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 140) ||
+        "section";
+      const base = /^[\p{L}\p{N}]/u.test(normalized) ? normalized : "section";
       let count = counts.get(base) ?? 0;
       let id: string;
       do {
         count++;
         id = base + (count > 1 ? `-${count}` : "");
-      } while (usedIds.has(id));
-      counts.set(base, count);
+      } while (!safeHeadingId(id) || usedIds.has(id) || storedIds.has(id));
+      const stored = node.attrs?.id;
+      if (safeHeadingId(stored) && !usedIds.has(stored)) id = stored;
+      else counts.set(base, count);
       usedIds.add(id);
       node.attrs = { ...node.attrs, id };
       headings.push({ id, text: value, level: Number(node.attrs.level) });
@@ -336,6 +378,7 @@ const articleFields = z
     canonicalOverride: urlField.default(""),
     canonicalReason: z.string().max(500).default(""),
     intendedIndexing: z.boolean().default(true),
+    football: footballInput.default(emptyFootball),
   })
   .strict();
 export const articleInput = articleFields.superRefine((value, ctx) => {

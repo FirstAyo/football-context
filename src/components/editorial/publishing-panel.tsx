@@ -42,6 +42,7 @@ export function PublishingPanel({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [refresh, setRefresh] = useState(0);
+  const [loadedRefresh, setLoadedRefresh] = useState(-1);
   const [action, setAction] = useState<WorkflowAction | null>(null);
   const [pending, setPending] = useState(false);
   useEffect(() => {
@@ -58,7 +59,9 @@ export function PublishingPanel({
         return response.json();
       })
       .then((value) => {
+        if (controller.signal.aborted) return;
         setData(value);
+        setLoadedRefresh(refresh);
         onReviewLockChange?.(["submitted", "reviewing"].includes(value.state));
         setLoading(false);
       })
@@ -72,15 +75,16 @@ export function PublishingPanel({
       });
     return () => controller.abort();
   }, [prefix, id, version, refresh, onReviewLockChange]);
+  const refreshing = loadedRefresh !== refresh;
   const stale =
-    dirty || busy || pending || !data || data.articleVersion !== version;
+    dirty || busy || pending || refreshing || !data || data.articleVersion !== version;
   const date = (value: string) =>
     new Intl.DateTimeFormat("en-GB", {
       dateStyle: "medium",
       timeStyle: "short",
       timeZone: data?.timeZone ?? "UTC",
     }).format(new Date(value));
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!data || !action || stale) return;
     const form = new FormData(event.currentTarget);
@@ -152,6 +156,7 @@ export function PublishingPanel({
                   Availability: {data.availability}
                 </Status>
               </div>
+              {refreshing && !error && <p role="status">Refreshing workflow…</p>}
               {data.firstPublishedAt && (
                 <p>First published {date(data.firstPublishedAt)}</p>
               )}

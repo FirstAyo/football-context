@@ -82,9 +82,32 @@ export const navigation = [
   },
   {
     label: "Football Data",
-    items: ["Competitions", "Teams", "Seasons", "Fixtures"].map((label) => ({
-      label,
-    })),
+    items: [
+      {
+        label: "Competitions",
+        path: "/competitions",
+        icon: "competitions",
+        permission: "football.view",
+      },
+      {
+        label: "Teams",
+        path: "/teams",
+        icon: "teams",
+        permission: "football.view",
+      },
+      {
+        label: "Seasons",
+        path: "/seasons",
+        icon: "seasons",
+        permission: "football.view",
+      },
+      {
+        label: "Fixtures",
+        path: "/fixtures",
+        icon: "fixtures",
+        permission: "football.view",
+      },
+    ],
   },
   {
     label: "Website",
@@ -126,7 +149,7 @@ export const navigation = [
         permission: "audit.read",
       },
       { label: "Integrations" },
-      { label: "Settings" },
+      { label: "Publication settings", path: "/site", icon: "account", permission: "owners.manage" },
     ],
   },
   {

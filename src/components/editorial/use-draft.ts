@@ -214,7 +214,6 @@ export function useDraft({
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (dirtyRef.current && !allowNavigation.current) {
         event.preventDefault();
-        event.returnValue = "";
       }
     };
     window.addEventListener("beforeunload", beforeUnload);
@@ -226,7 +225,7 @@ export function useDraft({
       if (!valid) {
         setState("incomplete");
         setError(
-          "Undo unsupported formatting before saving. The editor content has not been saved.",
+          "Complete the content and association validation shown in the editor before saving. Your changes have not been saved.",
         );
         return null;
       }

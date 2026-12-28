@@ -118,6 +118,9 @@ function subscribeToken(callback: () => void) {
 function readToken() {
   return new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "";
 }
+const subscribeHydration = () => () => {};
+const isHydrated = () => true;
+const isServerSnapshot = () => false;
 
 export function AuthScreen({
   screen,
@@ -129,6 +132,11 @@ export function AuthScreen({
 }: Props) {
   const theme = useSyncExternalStore(subscribeTheme, readTheme, () => "light");
   const token = useSyncExternalStore(subscribeToken, readToken, () => "");
+  const ready = useSyncExternalStore(
+    subscribeHydration,
+    isHydrated,
+    isServerSnapshot,
+  );
   function setToken(value: string) {
     if (!value) {
       history.replaceState(
@@ -411,141 +419,145 @@ export function AuthScreen({
               </dl>
             )}
             {forms.includes(screen) && (
-              <form onSubmit={submit} aria-busy={busy}>
-                {screen === "accept-invitation" && (
-                  <div className="field">
-                    <label htmlFor="name">Your name</label>
-                    <input
-                      id="name"
-                      name="name"
-                      autoComplete="name"
-                      required
-                      minLength={2}
-                      maxLength={80}
-                    />
-                  </div>
-                )}
-                {needsEmail && (
-                  <div className="field">
-                    <label htmlFor="email">Staff email</label>
-                    <input
-                      id="email"
-                      name="email"
-                      type="email"
-                      autoComplete="username"
-                      required
-                      maxLength={254}
-                      placeholder="you@example.com"
-                    />
-                  </div>
-                )}
-                {needsPassword && (
-                  <div className="field">
-                    <label htmlFor="password">
-                      {screen === "reset-password"
-                        ? "New password"
-                        : "Password"}
-                    </label>
-                    <div className="password-field">
+              <form onSubmit={submit} method="post" aria-busy={busy || !ready}>
+                <fieldset className="auth-fields" disabled={!ready}>
+                  {screen === "accept-invitation" && (
+                    <div className="field">
+                      <label htmlFor="name">Your name</label>
                       <input
-                        id="password"
-                        name="password"
-                        type={visible ? "text" : "password"}
-                        autoComplete={
-                          ["login", "mfa"].includes(screen)
-                            ? "current-password"
-                            : "new-password"
-                        }
+                        id="name"
+                        name="name"
+                        autoComplete="name"
                         required
-                        minLength={screen === "login" ? 1 : 14}
-                        maxLength={128}
-                        aria-describedby="password-help"
+                        minLength={2}
+                        maxLength={80}
                       />
-                      <button
-                        type="button"
-                        aria-label={visible ? "Hide password" : "Show password"}
-                        aria-pressed={visible}
-                        onClick={() => setVisible(!visible)}
-                      >
-                        {visible ? (
-                          <EyeOff size={18} aria-hidden="true" />
-                        ) : (
-                          <Eye size={18} aria-hidden="true" />
-                        )}
-                      </button>
                     </div>
-                    <small id="password-help">
-                      {["login", "mfa"].includes(screen)
-                        ? "Use your staff account password."
-                        : "At least 14 characters. Use a unique password."}
-                    </small>
-                  </div>
-                )}
-                {enrolling && (
-                  <div className="mfa-setup">
-                    <p>Add this setup key to your authenticator app:</p>
-                    <code className="secret-key">
-                      {new URL(totpURI).searchParams.get("secret")}
-                    </code>
-                    <p>Recovery codes — save these privately:</p>
-                    <ul>
-                      {backupCodes.map((code) => (
-                        <li key={code}>
-                          <code>{code}</code>
-                        </li>
-                      ))}
-                    </ul>
-                    <p>
-                      Recovery codes are shown only during setup. Never share
-                      them.
-                    </p>
-                  </div>
-                )}
-                {(screen === "mfa-verify" || enrolling) && (
-                  <div className="field">
-                    <label htmlFor="code">
-                      {recovery ? "Recovery code" : "Authenticator code"}
-                    </label>
-                    <input
-                      id="code"
-                      name="code"
-                      autoComplete="one-time-code"
-                      inputMode={recovery ? "text" : "numeric"}
-                      required
-                      minLength={6}
-                      maxLength={64}
-                    />
-                  </div>
-                )}
-                {screen === "login" && (
-                  <div className="form-link">
-                    <a href={path("/forgot-password")}>Forgot password?</a>
-                  </div>
-                )}
-                <button
-                  className="studio-primary"
-                  disabled={busy}
-                  type="submit"
-                >
-                  {busy
-                    ? "Please wait…"
-                    : screen === "login"
-                      ? "Sign in to the studio"
-                      : screen === "forgot-password"
-                        ? "Send recovery instructions"
-                        : screen === "reset-password"
-                          ? "Update password"
-                          : screen === "accept-invitation"
-                            ? "Accept invitation"
-                            : screen === "verify-email"
-                              ? token
-                                ? "Verify email address"
-                                : "Resend verification email"
-                              : screen === "mfa" && !enrolling
-                                ? "Set up authenticator"
-                                : "Verify code"}
-                  <ArrowUpRight size={18} aria-hidden="true" />
-                </button>
+                  )}
+                  {needsEmail && (
+                    <div className="field">
+                      <label htmlFor="email">Staff email</label>
+                      <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        autoComplete="username"
+                        required
+                        maxLength={254}
+                        placeholder="you@example.com"
+                      />
+                    </div>
+                  )}
+                  {needsPassword && (
+                    <div className="field">
+                      <label htmlFor="password">
+                        {screen === "reset-password"
+                          ? "New password"
+                          : "Password"}
+                      </label>
+                      <div className="password-field">
+                        <input
+                          id="password"
+                          name="password"
+                          type={visible ? "text" : "password"}
+                          autoComplete={
+                            ["login", "mfa"].includes(screen)
+                              ? "current-password"
+                              : "new-password"
+                          }
+                          required
+                          minLength={screen === "login" ? 1 : 14}
+                          maxLength={128}
+                          aria-describedby="password-help"
+                        />
+                        <button
+                          type="button"
+                          aria-label={
+                            visible ? "Hide password" : "Show password"
+                          }
+                          aria-pressed={visible}
+                          onClick={() => setVisible(!visible)}
+                        >
+                          {visible ? (
+                            <EyeOff size={18} aria-hidden="true" />
+                          ) : (
+                            <Eye size={18} aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                      <small id="password-help">
+                        {["login", "mfa"].includes(screen)
+                          ? "Use your staff account password."
+                          : "At least 14 characters. Use a unique password."}
+                      </small>
+                    </div>
+                  )}
+                  {enrolling && (
+                    <div className="mfa-setup">
+                      <p>Add this setup key to your authenticator app:</p>
+                      <code className="secret-key">
+                        {new URL(totpURI).searchParams.get("secret")}
+                      </code>
+                      <p>Recovery codes — save these privately:</p>
+                      <ul>
+                        {backupCodes.map((code) => (
+                          <li key={code}>
+                            <code>{code}</code>
+                          </li>
+                        ))}
+                      </ul>
+                      <p>
+                        Recovery codes are shown only during setup. Never share
+                        them.
+                      </p>
+                    </div>
+                  )}
+                  {(screen === "mfa-verify" || enrolling) && (
+                    <div className="field">
+                      <label htmlFor="code">
+                        {recovery ? "Recovery code" : "Authenticator code"}
+                      </label>
+                      <input
+                        id="code"
+                        name="code"
+                        autoComplete="one-time-code"
+                        inputMode={recovery ? "text" : "numeric"}
+                        required
+                        minLength={6}
+                        maxLength={64}
+                      />
+                    </div>
+                  )}
+                  {screen === "login" && (
+                    <div className="form-link">
+                      <a href={path("/forgot-password")}>Forgot password?</a>
+                    </div>
+                  )}
+                  <button
+                    className="studio-primary"
+                    disabled={busy}
+                    type="submit"
+                  >
+                    {busy
+                      ? "Please wait…"
+                      : screen === "login"
+                        ? "Sign in to the studio"
+                        : screen === "forgot-password"
+                          ? "Send recovery instructions"
+                          : screen === "reset-password"
+                            ? "Update password"
+                            : screen === "accept-invitation"
+                              ? "Accept invitation"
+                              : screen === "verify-email"
+                                ? token
+                                  ? "Verify email address"
+                                  : "Resend verification email"
+                                : screen === "mfa" && !enrolling
+                                  ? "Set up authenticator"
+                                  : "Verify code"}
+                    <ArrowUpRight size={18} aria-hidden="true" />
+                  </button>
+                </fieldset>
               </form>
             )}
             {screen === "mfa-verify" && (

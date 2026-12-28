@@ -1,5 +1,6 @@
 ﻿import "server-only";
 import { randomUUID, createHash } from "node:crypto";
+import { activateFootball } from "../football/publication";
 import { desc, eq, inArray } from "drizzle-orm";
 import type { EditorialDb } from "./db";
 import { article, mediaAsset } from "./schema";
@@ -151,6 +152,13 @@ export async function publishApproved(
     modifiedAt: meaningful ? now : previous.modifiedAt,
   };
   await tx.insert(publication).values(edition);
+  await activateFootball(
+    tx,
+    edition.id,
+    articleId,
+    approved.revisionId,
+    approved.document.football,
+  );
   await tx
     .update(workflow)
     .set({

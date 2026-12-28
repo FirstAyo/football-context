@@ -39,6 +39,11 @@ import {
   archiveWorkflow,
 } from "./workflow-hooks";
 import { workflow } from "./workflow-schema";
+import {
+  footballSnapshot,
+  syncFootball,
+  retainFootball,
+} from "../football/associations";
 
 const ids = z
   .array(z.uuid())
@@ -64,6 +69,7 @@ export async function articleSnapshot(
     .where(eq(articleSource.articleId, row.id))
     .orderBy(asc(articleSource.position));
   return {
+    football: await footballSnapshot(database, row.id),
     title: row.title,
     subtitle: row.subtitle,
     excerpt: row.excerpt,
@@ -420,6 +426,7 @@ export async function retainRevision(
     reason,
     snapshot,
   });
+  await retainFootball(tx, revisionId, snapshot.football);
   const mediaIds = [
     ...new Set(
       [
@@ -785,7 +792,17 @@ export async function saveArticle(
           "A newer version exists. Reload or compare before saving; your changes were not overwritten.",
         );
     }
-    const previous = existing ? await articleSnapshot(tx, existing) : undefined;
+    const previous = existing
+      ? articleInput.parse(await articleSnapshot(tx, existing))
+      : undefined;
+    // Older clients do not express an intent to remove football relationships.
+    if (
+      previous &&
+      input &&
+      typeof input === "object" &&
+      !("football" in input)
+    )
+      parsed.football = previous.football;
     const coreChanged =
       !previous ||
       JSON.stringify({
@@ -854,12 +871,14 @@ export async function saveArticle(
       assertReadArticle(actor, target);
     }
     const version = (existing?.version ?? 0) + 1;
-    const { tagIds, topicIds, series, authors, sources, ...columns } = parsed;
+    const { tagIds, topicIds, series, authors, sources, football, ...columns } =
+      parsed;
     void tagIds;
     void topicIds;
     void series;
     void authors;
     void sources;
+    void football;
     const values = {
       ...columns,
       updatedBy: actor.user.id,
@@ -889,6 +908,14 @@ export async function saveArticle(
       parsed,
       actor,
       previous,
+      reason === "restore",
+    );
+    await syncFootball(
+      tx,
+      articleId,
+      parsed.football,
+      actor,
+      previous?.football,
       reason === "restore",
     );
     await tx.delete(mediaUsage).where(eq(mediaUsage.articleId, articleId));

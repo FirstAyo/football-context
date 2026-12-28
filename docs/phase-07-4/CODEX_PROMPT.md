@@ -1,0 +1,15 @@
+# Copy into Codex
+
+Proceed with **Football Context Phase 07.4 — Football directories, competition and team hubs, and Match Analysis centre**.
+
+Read the root and applicable scoped AGENTS.md, existing architecture, data, editorial, SEO/security and design documents, Phase 06 and all Phase 07 reports, then read `docs/phase-07-4/IMPLEMENT.md` in full. Open the supplied visual references as images (the directory reference applies to both Leagues and Competitions). Follow the specification and visually compare the actual browser output; preserve the approved 07.2 shared UI and 07.3 article reading layouts. The references describe design only; never bake in example stories, photos, club marks, dates, counts, fabricated stats, screenshots or demo-specific logic.
+
+Implement the existing /leagues, /competitions, /teams, competition and team hubs, and Match Analysis centre. Reuse the existing Phase 06 entities, seasons, historic team memberships, fixtures, revisioned placements, section configuration and curation. Add dedicated /match-analysis/pre-match and /match-analysis/post-match archive routes while retaining /match-analysis, compatibility and published-only filtering. **All individual articles remain at /articles/[slug]** (including pre-match and post-match). No category-, team-, competition- or fixture-prefixed copies of articles. Use the actual existing entity and section routing contract and document it.
+
+Implement real server-rendered search, filters, pagination, section navigation and curated editorial modules when data supports them, with accessible responsive layouts, light/dark/system themes, empty states, canonical links and no private content leakage. Keep scope editorial: no live scores, standings, odds, prediction or external data/feed integration. Preserve prior functionality, security, admin workflow and noindex settings, and do not start later checkpoints.
+
+Use the existing populated demo at http://127.0.0.1:3001 and ordinary local site at http://localhost:3000, verifying actual configured origins. Preserve both environments' records, owner/MFA, DBs, media and volumes. Use isolated synthetic test data for stress cases and outstanding Phase 07.3 long-form analysis coverage; do not overwrite existing demo or main records.
+
+Capture baseline and final browser screenshots, open and compare to the supplied designs, fix deficiencies and rerender. Complete the detailed verification in IMPLEMENT.md, including full integration after final changes, Phase 07.3 publishing race regression, strict TypeScript diagnostics audit, ESLint, build, security, publication, responsive, accessibility and browser checks. Report exact evidence and limitations, not presumed visual approval. Update docs/PHASE_07_4_REPORT.md, PROGRESS, DECISIONS and relevant docs; supply local review URLs and selected before/after screenshots. Leave both local environments healthy and running.
+
+Stop after Phase 07.4. Do not begin 07.5–07.8 or Phase 08. No deployment, commit, push or GreenBall360 access/modification.

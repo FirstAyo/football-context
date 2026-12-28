@@ -40,3 +40,24 @@ Minimal polished public foundation with working brand, typography, responsive sh
 Publishing panels show working state separately from public availability and show pinned schedule semantics before confirmation. Exact saved article/workflow versions protect actions; dirty content must save first. Mandatory readiness blockers and optional recommendations are separate; there is no word-count gate or SEO score. Submitted revisions have a dedicated private review route and retained-revision comparison. Task instructions and notes are private and never presented as public bylines.
 
 Calendar month view uses a semantic table in a labeled scrollable region; agenda is a native list. Publication/deadline labels distinguish event meaning independently of color. Month navigation and date/time forms work with keyboard; no drag interaction is required. Notifications expose real unread counts, own read/all operations and honest empty states. Failed job history and worker heartbeat are sourced from PostgreSQL, with the observation time captured server-side. Independent theme tokens, focus styles, responsive controls and no public marketing scripts apply to every new screen. Automated axe/reflow and screenshot evidence are recorded in PHASE_05_REPORT; full manual screen-reader conformance remains a launch check.
+
+## Phase 06 football administration
+
+Reuse the established shell, typography, tokens, appearance selector, dialogs, fields, tables and searchable entity selector. Football forms expose only fields relevant to competition/team/season/fixture. Optional article placement remains collapsed; a general article requires no football entity. Read-only roles see persisted information with save controls disabled/absent, and the server enforces the same authority.
+
+Entity details have labelled information/section/membership/curation anchors, explicit readiness/status/version indicators, honest empty/error/success feedback, optional media and bounded selectors. Section and featured ordering use labelled Up/Down buttons usable by keyboard; no drag-only operation. Responsive two-column forms/cards collapse to one column. Destructive archival/deletion and replacements require deliberate confirmation. Proposed navigation is a labelled preview without fake public links. Admin layouts remain noindex/private, free of public marketing/advertising. Automated axe/reflow/theme coverage and retained screenshots are reported in PHASE_06_REPORT; this does not claim a complete human accessibility audit.
+
+## Reader surface
+Use scoped reader rules with Space Grotesk headings and Inter body, 46rem article measure and a responsive grid. Theme selection is system, dark or light. Keep administrative styles separate. Both existing Fontsource packages declare OFL-1.1.
+
+## Phase 07.3 article presentation
+
+Canonical articles share the approved masthead, footer and themes. The desktop reading measure is up to 760px, with a 264px rail and 40px gap when the content supports one. Narrow layouts use the full available reading width with 16px phone gutters. Use an editorial rail for short related coverage, an eligible fixture card for analysis, and genuine ordered reading links for guides. Prefer native contents disclosures on phones. Landscape covers use 16:9. Portraits preserve the subject and the original aspect ratio. Inline images and tables use their published dimensions and captions. A repeated excerpt can be omitted above the body when it exactly matches the first paragraph. Keep authored subtitles and prose. Use the existing shared heading and body fonts, high-contrast focus, and a reduced-motion-safe progress indicator.
+
+## Phase 07.4 football discovery
+
+Football directories use compact marks or monograms, a concise header and 3/2/1-column result grids within the existing reader shell. Hubs use a compact identity banner, visible configured section links, a lead-and-rail feature module and bounded section previews. The Match Analysis centre keeps the tactical banner and aligns the archive tabs and native filter disclosure above its feature and uniform media cards. Required credits and color contrast follow the shared reader policies.
+
+## Phase 07.5 learning surfaces
+
+Use the shared reader tint and pitch motif for compact learning heroes. The landing prioritizes the four educational destinations, then actual guides, topics and series. Browse grids use the established responsive shell. Series rows use compact protected thumbnails and a marked reading order, with optional related content following on narrow screens. Missing eligible imagery uses the shared text or pitch treatment.

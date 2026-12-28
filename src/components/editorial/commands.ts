@@ -2,7 +2,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { workspacePath } from "@/lib/admin-navigation";
-export function useEditorialCommand(prefix: string) {
+export function useEditorialCommand(
+  prefix: string,
+  domain: "editorial" | "football" = "editorial",
+) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -17,7 +20,7 @@ export function useEditorialCommand(prefix: string) {
     setNotice("");
     try {
       const response = await fetch(
-        workspacePath(prefix, "/api/editorial/" + operation),
+        workspacePath(prefix, "/api/" + domain + "/" + operation),
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

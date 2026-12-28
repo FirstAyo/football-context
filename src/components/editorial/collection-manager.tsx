@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import Image from "next/image";
 import {
   Plus,
@@ -483,7 +483,7 @@ function CollectionForm({
     row?.featuredImageId ?? null,
   );
   const [picker, setPicker] = useState(false);
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const data = {

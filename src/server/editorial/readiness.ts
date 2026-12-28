@@ -1,5 +1,6 @@
 ﻿import "server-only";
 import { and, eq, inArray, isNull, lte } from "drizzle-orm";
+import { validateAssociations, freezeFootball } from "../football/associations";
 import { editorialDb as db, type EditorialDb } from "./db";
 import {
   article,
@@ -67,6 +68,14 @@ export async function revisionReadiness(
     };
   }
   const facts = documentFacts(snapshot.body);
+  blockers.push(
+    ...(await validateAssociations(
+      database,
+      snapshot.football,
+      undefined,
+      true,
+    )),
+  );
   if (!facts.plainText.trim() && !facts.mediaIds.length)
     blockers.push("Add meaningful article body content");
   const ids = [
@@ -239,6 +248,7 @@ export async function revisionReadiness(
       mediaIds,
     };
   const document: PublishedDocument = {
+    football: await freezeFootball(database, snapshot.football),
     id: articleId,
     title: snapshot.title,
     subtitle: snapshot.subtitle,

@@ -30,6 +30,8 @@ import { EntitySelector } from "./entity-selector";
 import { MediaPicker } from "./media-picker";
 import type { ArticleDetail, Lookups, ShellProps } from "./types";
 import { PublishingPanel } from "./publishing-panel";
+import { emptyFootball } from "@/lib/football/contracts";
+import { FootballPlacementPanel } from "../football/placement-panel";
 const RichEditor = dynamic(() => import("./rich-editor"), {
   ssr: false,
   loading: () => (
@@ -65,6 +67,7 @@ function newDraft(lookups: Lookups): ArticleInput {
     canonicalOverride: "",
     canonicalReason: "",
     intendedIndexing: true,
+    football: emptyFootball(),
   };
 }
 export function EditorScreen({
@@ -92,13 +95,14 @@ export function EditorScreen({
     !archived &&
     !reviewLocked;
   const [contentValid, setContentValid] = useState(true);
+  const [footballValid, setFootballValid] = useState(true);
   const draft = useDraft({
     prefix,
     initial,
     id: article?.id ?? null,
     version: article?.version ?? null,
     enabled: canEdit || canSeo,
-    valid: contentValid,
+    valid: contentValid && footballValid,
   });
   const [manualSlug, setManualSlug] = useState(Boolean(article));
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -362,6 +366,19 @@ export function EditorScreen({
                 onSave={() => draft.save("manual")}
                 onReviewLockChange={setReviewLocked}
               />
+              {shell.permissions.includes("football.view") && (
+                <FootballPlacementPanel
+                  prefix={prefix}
+                  id={draft.id}
+                  article={form}
+                  disabled={
+                    !canEdit ||
+                    !shell.permissions.includes("articles.associate")
+                  }
+                  onChange={(value) => change("football", value)}
+                  onValidityChange={setFootballValid}
+                />
+              )}
               <details open>
                 <summary>Organization</summary>
                 <div className="settings-section">

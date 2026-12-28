@@ -4,7 +4,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type FormEvent,
+  type SubmitEvent,
   type DragEvent,
 } from "react";
 import Image from "next/image";
@@ -114,7 +114,7 @@ export function MediaBrowser({
       if (sequence === requestSequence.current) setLoading(false);
     }
   }
-  function queryForm(event: FormEvent<HTMLFormElement>) {
+  function queryForm(event: SubmitEvent<HTMLFormElement>) {
     if (!onSelect) return;
     event.preventDefault();
     void load(
@@ -573,7 +573,7 @@ function MediaDetails({
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const data = {

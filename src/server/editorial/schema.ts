@@ -319,3 +319,10 @@ export const mediaUsage = pgTable(
     ),
   ],
 );
+
+export const publicationSettings = pgTable("editorial_site_settings", {
+  key: text("key").primaryKey(),
+  version: integer("version").notNull(),
+  config: jsonb("config").notNull(),
+  updatedAt: time("updated_at").notNull().defaultNow(),
+});

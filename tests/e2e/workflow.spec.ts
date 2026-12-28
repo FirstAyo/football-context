@@ -293,11 +293,23 @@ test("publishing, independent review, assignments, calendar and notifications ar
     .getByLabel("Assignment instructions")
     .fill("Check attribution before the deadline.");
   await dialog.getByLabel("Editorial deadline (optional)").fill(future);
-  await dialog
-    .getByRole("button", { name: "Save editorial assignment", exact: true })
-    .click();
-  await expect(dialog).toHaveCount(0);
-  await page.getByRole("button", { name: "Publish now", exact: true }).click();
+  let releaseRefresh = () => {};
+  const refreshGate = new Promise<void>((resolve) => { releaseRefresh = resolve; });
+  await page.route("**/api/workflow/articles/" + reviewId, async (route) => {
+    await refreshGate;
+    await route.continue();
+  }, { times: 1 });
+  const publishNow = page.getByRole("button", { name: "Publish now", exact: true });
+  try {
+    await dialog
+      .getByRole("button", { name: "Save editorial assignment", exact: true })
+      .click();
+    await expect(dialog).toHaveCount(0);
+    await expect(publishNow).toBeDisabled();
+  } finally {
+    releaseRefresh();
+  }
+  await publishNow.click();
   await page
     .getByRole("button", { name: "Confirm publish now", exact: true })
     .click();

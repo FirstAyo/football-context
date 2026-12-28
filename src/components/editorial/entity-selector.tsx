@@ -12,7 +12,15 @@ export function EntitySelector({
   disabled = false,
 }: {
   label: string;
-  kind: "tag" | "topic" | "author";
+  kind:
+    | "tag"
+    | "topic"
+    | "author"
+    | "competition"
+    | "team"
+    | "fixture"
+    | "season"
+    | "article";
   prefix: string;
   selected: string[];
   known: Item[];
@@ -23,19 +31,33 @@ export function EntitySelector({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const [remote, setRemote] = useState<Item[]>([]);
+  const [remote, setRemote] = useState<{ query: string; items: Item[] }>({
+    query: "",
+    items: [],
+  });
   const [extra, setExtra] = useState<Item[]>([]);
   const [error, setError] = useState("");
-  const choices = (query ? remote : known)
+  const selectedIds = selected.slice(0, 40).join(",");
+  const footballKind = [
+    "competition",
+    "team",
+    "fixture",
+    "season",
+    "article",
+  ].includes(kind);
+  const matchingRemote = remote.query === query ? remote.items : [];
+  const choices = (query || footballKind ? matchingRemote : known)
     .filter((item) => !selected.includes(item.id))
     .slice(0, 20);
   useEffect(() => {
-    if (!query) return;
+    if (!query && !footballKind) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       fetch(
         prefix +
-          "/api/editorial/suggestions?kind=" +
+          (footballKind
+            ? "/api/football/suggestions?kind="
+            : "/api/editorial/suggestions?kind=") +
           kind +
           "&q=" +
           encodeURIComponent(query),
@@ -46,7 +68,8 @@ export function EntitySelector({
           return response.json();
         })
         .then((result) => {
-          setRemote(result);
+          if (controller.signal.aborted) return;
+          setRemote({ query, items: result });
           setExtra((previous) => [
             ...previous,
             ...result.filter((r: Item) => !previous.some((p) => p.id === r.id)),
@@ -63,7 +86,39 @@ export function EntitySelector({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, kind, prefix]);
+  }, [query, kind, prefix, footballKind]);
+  useEffect(() => {
+    if (!footballKind || !selectedIds) return;
+    const controller = new AbortController();
+    fetch(
+      prefix +
+        "/api/football/suggestions?kind=" +
+        kind +
+        "&ids=" +
+        encodeURIComponent(selectedIds),
+      { signal: controller.signal },
+    )
+      .then(async (response) => {
+        if (!response.ok) throw new Error();
+        return response.json() as Promise<Item[]>;
+      })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setExtra((previous) => [
+          ...previous.filter(
+            (item) => !result.some((row) => row.id === item.id),
+          ),
+          ...result,
+        ]);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setError(
+            "Selected names could not be loaded. Retry or open the entity record.",
+          );
+      });
+    return () => controller.abort();
+  }, [footballKind, selectedIds, kind, prefix]);
   function select(item: Item) {
     onChange([...selected, item.id]);
     setQuery("");

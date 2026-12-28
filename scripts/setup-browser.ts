@@ -1,4 +1,4 @@
-﻿import { randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import sharp from "sharp";
@@ -59,8 +59,15 @@ try {
     "workflow-owner",
     "workflow-writer",
     "workflow-editor",
+    "site-owner",
+    "football-owner",
+    "football-writer",
   ]) {
-    const role = fixtureKey.replace("editorial-", "").replace("workflow-", "");
+    const role = fixtureKey
+      .replace("editorial-", "")
+      .replace("workflow-", "")
+      .replace("site-", "")
+      .replace("football-", "");
     const email = `workspace-${role}-${randomUUID()}@identity.test`;
     const password = randomUUID() + "-local-fixture";
     await createInvitation(email, [role], null);

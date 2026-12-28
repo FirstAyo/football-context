@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import Image from "next/image";
 import { Plus, ImagePlus } from "lucide-react";
 import { AdminShell } from "../admin/shell";
@@ -199,7 +199,7 @@ function AuthorForm({
   const [image, setImage] = useState(row?.imageId ?? null);
   const [picker, setPicker] = useState(false);
   const [links, setLinks] = useState(row?.links ?? []);
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const array = (field: string) =>

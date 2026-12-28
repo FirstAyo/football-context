@@ -1,6 +1,6 @@
 # Roadmap and phase gates
 
-Current authorization: Phase 05 editorial workflow and publishing only, including the instruction to complete verification. See PHASE_05_REPORT and PROGRESS for current evidence. Phase 06 remains unstarted. Earlier authorization statements below are historical.
+Current authorization: Phase 06 football entities and content placement, explicitly requested in the user's Phase 06 attachment and subsequent continuation. Preserve Phases 01–05; stop after Phase 06. No public pages, live integration or external deployment is authorized. See PHASE_06_REPORT and PROGRESS for current evidence. Earlier authorization statements below are historical.
 
 Phase 04 authorization: the latest user attachment explicitly accepts Phases 01–03 and requests the editorial CMS/media library only. It supersedes historical waiting statements below. Current implementation and exact verification status are in [PHASE_04_REPORT](PHASE_04_REPORT.md) and PROGRESS. Authenticated draft previews are implemented now; publishing workflow, scheduling/worker and public visibility remain Phase 05 or later. Phase 05 requires separate authorization; do not auto-advance.
 

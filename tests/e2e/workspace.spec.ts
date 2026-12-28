@@ -1,15 +1,11 @@
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { authenticationTest as test } from "../helpers/authentication-window";
 import AxeBuilder from "@axe-core/playwright";
 import { emailText, fragmentToken, totp } from "../helpers/identity";
 const admin = process.env.TEST_ADMIN_URL!;
 test.use({ screenshot: "off", trace: "off" });
-// The pinned auth library applies a 10-second sign-in window per shared proxy IP.
-// Let the preceding identity lifecycle leave that window before a new identity.
-test.beforeEach(async ({ page }) => {
-  await page.waitForTimeout(11000);
-});
 type Fixture = { email: string; password: string; token: string };
 const fixtures = () =>
   JSON.parse(readFileSync(".test-fixtures/workspace.json", "utf8")) as Record<
@@ -34,8 +30,37 @@ async function enroll(page: Page, fixture: Fixture, name: string) {
   await page.getByLabel("Password", { exact: true }).fill(fixture.password);
   await page.getByRole("button", { name: "Sign in to the studio" }).click();
   await expect(page).toHaveURL(admin + "/mfa");
+  if (name === "Workspace Test Owner") {
+    const browser = page.context().browser();
+    if (!browser)
+      throw new Error("Browser context required for server-rendered MFA check");
+    const pending = await browser.newContext({
+      javaScriptEnabled: false,
+      storageState: await page.context().storageState(),
+    });
+    try {
+      const unhydrated = await pending.newPage();
+      await unhydrated.goto(admin + "/mfa");
+      // React may stream the form in a hidden template when scripts are disabled.
+      const password = unhydrated.getByLabel("Password", { exact: true });
+      const streamedForm = unhydrated.locator("form").filter({ has: password });
+      const setup = streamedForm.locator('button[type="submit"]');
+      await expect(password).toBeDisabled();
+      await expect(setup).toContainText("Set up authenticator");
+      await expect(setup).toBeDisabled();
+      await expect(streamedForm).toHaveAttribute("method", "post");
+    } finally {
+      await pending.close();
+    }
+  }
   await page.getByLabel("Password", { exact: true }).fill(fixture.password);
+  const setupResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/two-factor/enable"),
+  );
   await page.getByRole("button", { name: "Set up authenticator" }).click();
+  expect((await setupResponse).status()).toBe(200);
   const secret = await page.locator(".secret-key").innerText();
   await page.getByLabel("Authenticator code").fill(totp(secret));
   await page.getByRole("button", { name: "Verify code" }).click();
@@ -123,7 +148,7 @@ test("owner workspace: responsive themes, dialogs, invitations, roles, staff and
   await page.getByRole("link", { name: "Skip to content" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
-  await page.locator("main").evaluate(element => element.blur());
+  await page.locator("main").evaluate((element) => element.blur());
   for (const width of [320, 768, 1440])
     for (const theme of ["light", "dark"]) {
       await page.setViewportSize({ width, height: 1000 });
@@ -282,4 +307,37 @@ test("owner workspace: responsive themes, dialogs, invitations, roles, staff and
   await page.goto(admin + "/audit?q=password.changed");
   await expect(page.getByRole("table")).toContainText("password.changed");
   expect(external).toEqual([]);
+});
+
+test("site owner can preview and apply publication settings", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await enroll(page, fixtures()["site-owner"], "Publication Test Owner");
+  await page.goto(admin + "/site");
+  const form = page.locator(".site-controls");
+  await expect(form).toBeVisible();
+  await form
+    .getByLabel("Tagline", { exact: true })
+    .fill("Stories from the test newsroom");
+  await form.getByRole("button", { name: "Preview changes" }).click();
+  await expect(form.getByText("Stories from the test newsroom")).toBeVisible();
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.screenshot({
+      path: "test-results/reader/site-" + width + ".png",
+      fullPage: true,
+    });
+  }
+  const result = page.waitForResponse(
+    (r) =>
+      new URL(r.url()).pathname === "/api/site" &&
+      r.request().method() === "POST",
+  );
+  await form.getByRole("button", { name: "Apply to public website" }).click();
+  expect((await result).status()).toBe(200);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Stories from the test newsroom",
+  );
 });

@@ -1,0 +1,276 @@
+.football-panel {
+  padding: 24px;
+  margin-block: 24px;
+  min-width: 0;
+}
+.football-panel h2 {
+  font-size: 1.35rem;
+  margin-block: 0 16px;
+}
+.football-panel h3 {
+  font-size: 1.05rem;
+}
+.football-panel p {
+  line-height: 1.65;
+}
+.football-entity-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 18px;
+}
+.football-panel .football-entity-form {
+  padding: 0;
+}
+.football-entity-form legend {
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+.football-entity-form input:not([type="checkbox"]),
+.football-entity-form textarea,
+.football-entity-form select {
+  width: 100%;
+  min-width: 0;
+}
+.football-field-grid,
+.football-curation-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.football-row-actions,
+.football-record-summary,
+.football-detail-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.football-record-summary {
+  margin-block: 16px;
+  color: var(--s-muted);
+}
+.football-record-summary small {
+  overflow-wrap: anywhere;
+}
+.football-detail-nav {
+  padding: 12px 0;
+  border-block: 1px solid var(--s-border);
+}
+.football-detail-nav a {
+  padding: 8px 12px;
+  background: var(--a-soft);
+  border-radius: 8px;
+}
+.football-detail-nav a:hover {
+  background: var(--a-hover);
+}
+.football-media-controls {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.football-media-controls > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+.football-media-controls img {
+  object-fit: contain;
+  border: 1px solid var(--s-border);
+  border-radius: 8px;
+}
+.football-section-list {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.football-section-list > li {
+  display: grid;
+  gap: 14px;
+  border: 1px solid var(--s-border);
+  border-radius: 12px;
+  padding: 18px;
+  background: var(--s-bg);
+}
+.football-section-list > li > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.football-navigation-preview {
+  padding: 18px;
+  background: var(--a-soft);
+  border-radius: 12px;
+  margin-block: 20px;
+}
+.football-navigation-preview ol {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 0;
+  list-style: none;
+}
+.football-navigation-preview li {
+  border: 1px solid var(--s-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: var(--s-surface);
+}
+.football-featured-list {
+  padding-left: 24px;
+}
+.football-featured-list li {
+  padding-block: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.football-featured-list a {
+  flex: 1;
+  min-width: 100px;
+}
+.football-curation-grid > section {
+  min-width: 0;
+  border: 1px solid var(--s-border);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+.football-filters .entity-selector {
+  min-width: 190px;
+  flex: 1;
+}
+.football-filters .entity-selector input {
+  width: 100%;
+}
+.football-panel .a-checkbox,
+.football-entity-form .a-checkbox {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-height: 28px;
+}
+.football-panel .a-checkbox input,
+.football-entity-form .a-checkbox input,
+.football-placement input[type="checkbox"] {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  accent-color: var(--s-accent);
+  margin-top: 0;
+}
+.football-placement .entity-selector {
+  margin-block: 14px;
+}
+.football-placement-card {
+  border: 1px solid var(--s-border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-block: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.football-placement-card fieldset {
+  border: 0;
+  margin: 10px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.football-placement-card legend {
+  font-weight: 600;
+  margin-block: 10px;
+}
+.football-placement-card label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  min-height: 28px;
+}
+.football-placement-card label:has(select) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.football-placement-card > .a-text-button {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  margin-top: 8px;
+}
+.football-placement .a-button {
+  white-space: normal;
+  max-width: 100%;
+}
+.football-placement-preview {
+  border: 1px solid var(--s-border);
+  padding: 18px;
+  margin-block: 16px;
+  border-radius: 12px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.football-placement-preview ul {
+  padding-left: 20px;
+}
+.football-placement-preview code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.football-placement-preview h3 {
+  margin-block: 14px 8px;
+}
+.football-curation-grid a,
+.football-panel table a {
+  text-decoration: underline;
+}
+.football-panel .a-table th:last-child,
+.football-panel .a-table td:last-child {
+  width: auto;
+  min-width: 160px;
+}
+@media (max-width: 760px) {
+  .football-field-grid,
+  .football-curation-grid,
+  .football-section-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .football-panel {
+    padding: 18px;
+  }
+  .football-curation-grid > section {
+    padding: 16px;
+  }
+  .football-filters.a-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+  .football-filters.a-filters > .a-search,
+  .football-filters.a-filters > .entity-selector {
+    grid-column: 1/-1;
+  }
+  .football-filters.a-filters > label:not(.a-search) {
+    width: auto;
+    min-width: 0;
+  }
+  .football-filters.a-filters select {
+    width: 100%;
+    min-width: 0;
+  }
+  .football-filters .entity-selector {
+    min-width: 0;
+  }
+}

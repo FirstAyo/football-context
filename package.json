@@ -12,6 +12,7 @@
     "start": "next start --hostname 0.0.0.0",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
+    "audit:types": "next typegen && node scripts/audit-typescript.mjs",
     "test": "tsx --test tests/unit/*.test.ts",
     "test:smoke": "node scripts/smoke.mjs",
     "test:e2e": "playwright test",
@@ -21,7 +22,8 @@
     "owner": "node --conditions=react-server --import tsx scripts/identity-cli.ts owner",
     "staff:invite": "node --conditions=react-server --import tsx scripts/identity-cli.ts invite",
     "test:integration": "node scripts/test-integration.mjs",
-    "editorial:seed": "node --conditions=react-server --import tsx scripts/seed-editorial.ts"
+    "editorial:seed": "node --conditions=react-server --import tsx scripts/seed-editorial.ts",
+    "football:seed": "node --conditions=react-server --import tsx scripts/seed-football.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",

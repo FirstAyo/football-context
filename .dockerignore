@@ -1,4 +1,5 @@
 .git
+.github/modernize/.runtime
 .next
 node_modules
 .env*

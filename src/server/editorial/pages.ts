@@ -40,6 +40,8 @@ export function editorialPageError(error: unknown): never {
   }
   if (error instanceof Error && "status" in error && error.status === 404)
     notFound();
+  if (error instanceof Error && "status" in error && error.status === 403)
+    redirect(adminPath("/access-denied"));
   throw new Error(
     "Editorial workspace unavailable. Check your filters or try again.",
   );

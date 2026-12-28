@@ -15,6 +15,7 @@ export default defineConfig([
     },
   },
   globalIgnores([
+    ".github/modernize/.runtime/**",
     ".next/**",
     "next-env.d.ts",
     "playwright-report/**",

@@ -1,4 +1,4 @@
-﻿import { test } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   visibleNavigation,
@@ -18,6 +18,12 @@ test("navigation exposes only functional authorized destinations", () => {
   ]).flatMap((g) => g.items.map((i) => i.path));
   assert.equal(admin.length, 7);
   assert(!admin.includes("/articles"));
+  assert.deepEqual(
+    visibleNavigation(["football.view"]).flatMap((group) =>
+      group.items.map((item) => item.path),
+    ),
+    ["/competitions", "/teams", "/seasons", "/fixtures"],
+  );
 });
 test("workspace links preserve the configured routing prefix and reject external URLs", () => {
   assert.equal(workspacePath("/admin", "/staff"), "/admin/staff");

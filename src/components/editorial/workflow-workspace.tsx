@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AdminShell } from "../admin/shell";
 import {
@@ -176,7 +176,7 @@ export function WorkflowWorkspace({
   const timeZoneForm = (
     <form
       className="time-zone-form"
-      onSubmit={(event: FormEvent<HTMLFormElement>) => {
+      onSubmit={(event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
         void personal({

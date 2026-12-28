@@ -14,7 +14,11 @@ const pool = new pg.Pool({
   password: process.env.POSTGRES_BOOTSTRAP_PASSWORD,
 });
 try {
-  for (const suite of ["identity", "editorial", "workflow"]) {
+  for (const suite of process.env.TEST_SUITE
+    ? [process.env.TEST_SUITE]
+    : ["identity", "editorial", "workflow", "football"]) {
+    if (!["identity", "editorial", "workflow", "football"].includes(suite))
+      throw new Error("Unknown isolated suite");
     const database = `identity_spec_${randomBytes(8).toString("hex")}`;
     await pool.query(
       `CREATE DATABASE ${pg.escapeIdentifier(database)} OWNER ${pg.escapeIdentifier(process.env.MIGRATION_USER)}`,

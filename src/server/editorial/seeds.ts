@@ -103,7 +103,7 @@ export const topicSeeds = [
     "Build a useful vocabulary of football terms with concise explanations and links to deeper learning.",
   ],
 ] as const;
-function seedId(value: string) {
+export function seedId(value: string) {
   const bytes = createHash("sha256")
     .update("editorial-seed:" + value)
     .digest()

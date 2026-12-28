@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { emailText, fragmentToken, totp } from "../helpers/identity";
+import { authenticationTest } from "../helpers/authentication-window";
 
 const admin = process.env.TEST_ADMIN_URL ?? "http://localhost:3000/admin";
 const publicOrigin = process.env.TEST_BASE_URL ?? "http://localhost:3000";
@@ -112,7 +113,7 @@ test("authentication and privileged APIs reject wrong hosts, origins and anonymo
 });
 
 test.describe("staff lifecycle without secret-bearing failure captures", () => {
-  test("invitation, verification, login, MFA, host-only cookie, logout and recovery", async ({
+  authenticationTest("invitation, verification, login, MFA, host-only cookie, logout and recovery", async ({
     page,
     context,
   }) => {

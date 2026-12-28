@@ -180,8 +180,12 @@ test("editorial writing, recovery, conflicts, previews, media and accessible the
   await expect(page.locator(".draft-status")).toContainText("Save failed", {
     timeout: 15000,
   });
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.reload();
+  const unloadDialog = page.waitForEvent("dialog");
+  const reload = page.reload();
+  const dialog = await unloadDialog;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.accept();
+  await reload;
   await expect(
     page.getByRole("dialog", { name: "Recover unsaved edits?" }),
   ).toBeVisible();

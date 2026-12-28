@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, useTransition, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
@@ -988,7 +988,7 @@ function RoleDialog({
   const grants = data.permissionCatalog.filter((p) =>
     data.permissions.includes(p.id),
   );
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const body = {

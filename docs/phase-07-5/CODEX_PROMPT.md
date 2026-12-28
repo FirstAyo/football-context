@@ -1,0 +1,15 @@
+# Copy this prompt into Codex
+
+Proceed with **Football Context Phase 07.5 — Knowledge Centre and Evergreen Learning Experience**.
+
+Read all applicable AGENTS.md files, architecture/security/SEO/editorial/data/design contracts, PROGRESS and DECISIONS, and Phase 06 plus 07.1–07.4 reports. Read `docs/phase-07-5/IMPLEMENT.md` in full and open all six supplied reference images: knowledge-centre.png, educational-category.png, topics-directory.png, topic-detail.png, series-directory.png and series-detail.png. Their content is illustrative only. Preserve the approved Phase 07.2 design system and shared nav/footer, Phase 07.3 article layouts, and Phase 07.4 football directory/analysis experiences.
+
+Implement the existing Knowledge Centre, four educational category archives (Football Explained, Competition Guides, Football Tactics, Football History & Records), searchable topic directory and individual topic collections, searchable series catalogue and individual ordered series pages. Use the actual current published category, topic, series, placement, curation and media models; confirm existing routes and preserve canonicals/aliases. **Every individual article remains at /articles/[slug]**, regardless of where it appears. A series is an editorial reading order, not a course, and the current edition supports one active series membership. Make Start reading, article previous/next and ordered series list consistent with real eligible published order, never expose unpublished titles, draft counts, hidden series or private data. Do not introduce reader enrollment, progress tracking, fabricated course metadata or admin page-builder features.
+
+Use existing CMS and bounded published read services, real GET search/filter/paging with accessible no-JS fallback, correct categories/topics/series relationships, responsive light/dark/system designs, empty and no-image states. Document exactly which existing admin fields control the visible content. Use truthful fallback/omission when optional assets or curation are absent; never hardcode mockup article text, images, counts, identifiers or locations.
+
+Review actual populated demo at http://127.0.0.1:3001 and main at http://localhost:3000, confirming configured origins. Preserve their separate persistent records, owners/MFA, media, worker and volumes while both run the same final image. Use isolated tests for edge cases; do not alter existing articles or seed main.
+
+Follow all visual comparison, corrective rerender, functional, publication, accessibility, responsive, security, type/lint, full unit/integration and HTTPS regression checks in IMPLEMENT.md. Investigate the prior intermittent owner MFA setup timeout honestly; do not weaken security or tests. Re-run full integration after final changes, record actual results/retries/limits, and retain open manual review gates. Update docs/PHASE_07_5_REPORT.md, PROGRESS, DECISIONS and relevant documentation, with actual before/after screenshots and review URLs. Leave both runtime environments healthy.
+
+Stop after Phase 07.5. Do not begin 07.6–07.8, Phase 08, integration, deployment, commit or push. Do not access or modify GreenBall360.

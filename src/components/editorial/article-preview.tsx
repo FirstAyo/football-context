@@ -55,7 +55,8 @@ export function ArticlePreview({
             width={featured.width}
             height={featured.height}
             alt={snapshot.featuredAlt || featured.alt}
-            priority
+            preload
+            fetchPriority="high"
           />
           {(featured.caption || featured.credit) && (
             <figcaption>

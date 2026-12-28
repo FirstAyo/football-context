@@ -189,6 +189,12 @@
 .auth-card form {
   margin-top: 30px;
 }
+.auth-card .auth-fields {
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
 .field {
   margin-bottom: 18px;
 }

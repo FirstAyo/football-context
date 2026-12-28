@@ -72,3 +72,26 @@ Use stable lockfile, lint, typecheck, unit tests, integration and Playwright E2E
 All workflow/assignment/personal/bulk endpoints remain under the administrative hostname/path boundary, private no-store/noindex policies and CSRF origin validation. JSON is bounded to 32KB; bulk is at most 20 individually authorized/versioned results and cannot mass publish. Generic editing never grants publication. The worker has no human authentication capability. Jobs persist authority as requester identity, not bearer credentials; current eligibility is checked at execution.
 
 Test transitions and denied self-approval, CAS races, published snapshot isolation from autosave/global metadata, precise job revisions, future/due jobs, cancellation/rescheduling fencing, overdue/expired claims, concurrent claims, transient retry bounds, permanent eligibility failures, restricted worker privileges, private notifications, own read operations and public-host/cross-origin/session denial. Execute a real worker process in isolated infrastructure alongside deterministic clocks. Preserve prior identity/MFA/host/upload/editor regressions. Test calendar/review/tasks/jobs/notifications for keyboard use, 320px reflow, light/dark themes and axe. Exact executed evidence belongs in PHASE_05_REPORT; no accessibility/security certification or public Lighthouse score is implied.
+
+## Phase 06 security and test contract
+
+Football services require the administrative host/session/MFA boundary plus `football.view` and granular operation grants; mutations additionally validate explicit administrative Origin and recheck authority transactionally. Working article associations retain ownership/task permissions. Effective configuration/curation requires `placements.manage`; verified membership exceptions require `fixtures.override-membership`. New role grants are additive; custom roles do not gain permissions implicitly. No public session consumption, marketing scripts or anonymous football endpoints are introduced.
+
+Football API limits: 120 reads and 30 writes per existing rate window, JSON 32 KiB (preview 512 KiB), selector search 20 and selected-name lookup 40, directory pages 20 with page 1–1000, at most 20 competitions/teams/fixtures per article, 200 memberships per season, 20 curated features per hub. Queries are parameterized, sorted with stable UUID tie-breaks and indexed edition lookups. Runtime cannot modify definition catalogs or update/delete immutable publication links/alias events. Worker gets only required football reads, edition inserts and primary activation columns; it cannot curate features or modify entities/aliases.
+
+Coverage includes fresh/rerun migrations, fixture/season consistency, historical memberships, alias environment and remapping, CAS primary conflicts, section disable/restore, immutable draft/public boundaries, exact scheduled activation, eligibility, host/origin/session/ownership denial, DB privileges, HTTP bounds and browser keyboard/theme/reflow/axe checks. Exact executed results and limitations belong in PHASE_06_REPORT. Public SEO routes, Lighthouse on future public hubs, production capacity/TLS/backup review and full human WCAG assessment remain later gates.
+
+## Public release gate
+Verify current published content against worker transitions, RSS, search, pages and display images. Test public and administrative origins separately. Keep robots exclusion until sitemap, canonical and deployment opt-in tests are complete. Review keyboard access, 200% and 400% zoom and both colour schemes manually.
+
+## Phase 07.3 article boundaries
+
+The canonical article, Open Graph, JSON-LD, sitemap and RSS use eligible editions. Keep local noindex, existing redirects and private preview authorization. Protected display and thumbnail URLs independently check publication or eligible entity media access on every request and return no-store responses. Use sanitized server-rendered TipTap HTML with allowed schemes and safe fragment IDs. The browser receives only the public link/title for sharing. Check deep links, one H1, tables, actual public authors, invalid/private media and exclusion of nonpublic articles with the reader evidence in [PHASE_07_3_REPORT](PHASE_07_3_REPORT.md).
+
+## Phase 07.4 discovery metadata and visibility
+
+Entity, section and type archive metadata uses the configured absolute origin. Active query and page state remains shareable, with distinct archive canonicals. The local noindex, approved article canonical, RSS and sitemap eligibility policies continue. Enabled sections with real placements use the latest accessible publication. Database provider IDs and staff data stay server-side. The existing display and thumbnail endpoints independently recheck protected media eligibility.
+
+## Phase 07.5 collection metadata
+
+The category/topic/series views use CollectionPage and breadcrumb data with configured absolute URLs, preserve article canonicals, and keep all local/demo responses noindex. Paged lists identify their current normalized query and do not canonicalize distinct pages to page one. The sitemap includes only eligible collections with public editions and their clean paths. Full launch indexability review remains Phase 07.7.

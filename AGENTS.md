@@ -56,3 +56,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Implemented Phase 06 domain rules
+
+Football services live in `src/server/football`; article-owned associations are revisioned and immutable on publication. Hub configuration/curation is separate live authority: require placement permission for effective public configuration, preserve current primary when preparing a draft, and activate only the reviewed exact version. Never seed factual football entities or infer historical memberships. Alias namespaces are deployment-specific; no live external requests are authorized by their existence. Public football reads remain internal server contracts until a separately authorized public phase. See PHASE_06_REPORT for actual evidence and limitations; do not auto-advance.

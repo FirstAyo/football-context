@@ -1,4 +1,4 @@
-﻿import "server-only";
+import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { editorialDb as db } from "./db";
@@ -231,7 +231,19 @@ export async function workflowDetails(headers: Headers, id: string) {
     })),
   };
 }
-export async function workflowMutation(headers: Headers, input: unknown) {
+export async function workflowMutation(
+  headers: Headers,
+  input: unknown,
+  demoDate?: Date,
+) {
+  if (
+    demoDate &&
+    (process.env.DEPLOYMENT_ENV !== "local" ||
+      process.env.POSTGRES_DB !== "reader_demo" ||
+      !process.env.DEMO_PROJECT ||
+      demoDate.getTime() > Date.now())
+  )
+    throw new Error("Invalid demonstration clock");
   const command = workflowCommand.parse(input);
   const initial = await getEditorialActor(headers);
   permit(initial, actionPermissions[command.action]);
@@ -535,7 +547,7 @@ export async function workflowMutation(headers: Headers, input: unknown) {
           row.id,
           approvalId,
           actor.user.id,
-          new Date(),
+          demoDate ?? new Date(),
         );
         return { ok: true, publicationId: edition.id };
       }

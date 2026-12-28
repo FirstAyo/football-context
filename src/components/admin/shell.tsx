@@ -26,6 +26,7 @@ import {
   BookOpen,
   UserRound,
   ListTree,
+  Trophy,Shield,Swords,
 } from "lucide-react";
 import { visibleNavigation, workspacePath } from "@/lib/admin-navigation";
 import type { WorkspaceData } from "@/server/admin/queries";
@@ -34,6 +35,7 @@ import { usePreference, useTheme } from "./preferences";
 import { clearEditorialRecovery } from "@/lib/editorial/recovery";
 import { NotificationLink } from "../editorial/notification-link";
 const icons = {
+  competitions:Trophy,teams:Shield,seasons:CalendarDays,fixtures:Swords,
   calendar: CalendarDays,
   tasks: ClipboardList,
   review: ClipboardCheck,
