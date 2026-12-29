@@ -887,8 +887,8 @@ html:has(.reader dialog[open]) {
     flex-wrap: wrap;
   }
   .reader .brand small {
-  flex: none;
-  white-space: nowrap;
+    flex: none;
+    white-space: nowrap;
     font-size: 0.56rem;
   }
   .reader .lead {
@@ -1112,4 +1112,15 @@ html:has(.reader dialog[open]) {
   .reader .utility details {
     display: none;
   }
+}
+.reader .website-logo {
+  width: min(168px, 42vw);
+  height: 45px;
+  object-fit: contain;
+  object-position: left center;
+}
+.reader .website-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
 }

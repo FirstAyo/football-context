@@ -17,7 +17,15 @@ export function proxy(request: NextRequest) {
     headers.set("x-identity-path", request.nextUrl.pathname);
     const nonce = randomBytes(18).toString("base64");
     const csp = adminCSP(nonce);
-    if (surface === "admin") headers.set("Content-Security-Policy", csp);
+    const sitePreview =
+      surface === "admin" &&
+      ["/site/preview", "/admin/site/preview"].includes(
+        request.nextUrl.pathname,
+      );
+    const policy = sitePreview
+      ? csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+      : csp;
+    if (surface === "admin") headers.set("Content-Security-Policy", policy);
     const isAsset =
       request.nextUrl.pathname.startsWith("/_next/") ||
       request.nextUrl.pathname === "/icon.svg";
@@ -34,7 +42,11 @@ export function proxy(request: NextRequest) {
       response = NextResponse.rewrite(target, { request: { headers } });
     } else response = NextResponse.next({ request: { headers } });
     if (surface === "admin") {
-      response.headers.set("Content-Security-Policy", csp);
+      response.headers.set("Content-Security-Policy", policy);
+      if (sitePreview) {
+        response.headers.set("X-Frame-Options", "SAMEORIGIN");
+        response.headers.set("Referrer-Policy", "no-referrer");
+      }
       response.headers.set("Cache-Control", "no-store");
       response.headers.set("X-Robots-Tag", "noindex, nofollow");
       response.headers.set("Cross-Origin-Resource-Policy", "same-origin");

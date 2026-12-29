@@ -89,3 +89,7 @@ Use the active immutable publication for every discovery surface. Serve canonica
 ## Phase 07.3 article reading contract
 
 One canonical edition supports standard editorial, analysis and evergreen guide presentation. Use published category keys and eligible edition relationships. Display sources, correction notices, author details, first publication and meaningful update information only when the publication contains them. Present fixture status separately from analysis type. Series uses existing editor ordering and current public visibility. The article variants add no required field, body templates, inferred football data, marketing scripts or new accounts.
+
+## Phase 07.6 Website customization
+
+Authorized owners manage brand, navigation, homepage, Knowledge Centre curation, directory presentation and footer in the Website workspace. Review exact saved drafts before deliberate publication. An earlier website edition can become a new draft. Institutional pages are edited and published independently. Website links use stable supported destinations and preserve canonical article URLs.

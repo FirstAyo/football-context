@@ -57,6 +57,8 @@ export async function publishedContent(
     analysis?: z.infer<typeof matchFilters>;
     learning?: boolean;
     preferred?: string[];
+    onlyIds?: string[];
+    preferredIds?: string[];
     term?: string;
     category?: string;
     archive?: {
@@ -75,6 +77,8 @@ export async function publishedContent(
       analysis: matchFilters.optional(),
       learning: z.boolean().optional(),
       preferred: z.array(z.string().max(140)).max(9).optional(),
+      onlyIds: z.array(z.uuid()).max(9).optional(),
+      preferredIds: z.array(z.uuid()).max(9).optional(),
       term: z.string().min(2).max(80).optional(),
       category: z.uuid().optional(),
       archive: z
@@ -103,6 +107,9 @@ export async function publishedContent(
         isNull(article.deletedAt),
         lte(publication.publishedAt, now),
         query.id ? eq(article.id, query.id) : undefined,
+        query.onlyIds
+          ? sql`${article.id}::text in (select jsonb_array_elements_text(${JSON.stringify(query.onlyIds)}::jsonb))`
+          : undefined,
         query.slug
           ? sql`${publication.document}->>'slug'=${query.slug}`
           : undefined,
@@ -142,9 +149,11 @@ export async function publishedContent(
     .orderBy(
       query.archive?.kind === "series" && query.archive.slug !== "*"
         ? sql`(SELECT (c->>'position')::int FROM jsonb_array_elements(${publication.document}->'collections') c WHERE c->>'kind'='series' AND c->>'slug'=${query.archive.slug} LIMIT 1) NULLS LAST`
-        : query.preferred?.length
-          ? sql`array_position(ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(query.preferred)}::jsonb)),${publication.document}->>'slug') NULLS LAST`
-          : desc(publication.publishedAt),
+        : query.preferredIds?.length
+          ? sql`array_position(ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(query.preferredIds)}::jsonb)),${article.id}::text) NULLS LAST`
+          : query.preferred?.length
+            ? sql`array_position(ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(query.preferred)}::jsonb)),${publication.document}->>'slug') NULLS LAST`
+            : desc(publication.publishedAt),
       desc(publication.publishedAt),
       desc(publication.id),
     )

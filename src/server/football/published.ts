@@ -74,6 +74,7 @@ export async function hubDirectory(
     page?: number;
     classification?: string;
     preferred?: string[];
+    ids?: string[];
     term?: string;
   } = {},
 ) {
@@ -81,6 +82,7 @@ export async function hubDirectory(
   const query = pagination
     .extend({
       preferred: z.array(z.string().max(140)).max(9).optional(),
+      ids: z.array(z.uuid()).max(9).optional(),
       term: z.string().min(2).max(80).optional(),
       classification: z.string().max(60).optional(),
     })
@@ -89,6 +91,9 @@ export async function hubDirectory(
   const where = and(
     eq(hub.kind, kind),
     liveHub,
+    query.ids
+      ? sql`${hub.id}::text in (select jsonb_array_elements_text(${JSON.stringify(query.ids)}::jsonb))`
+      : undefined,
     query.term
       ? sql`strpos(lower(${hub.name}),lower(${query.term}))>0`
       : undefined,
@@ -105,9 +110,11 @@ export async function hubDirectory(
     .from(hub)
     .where(where)
     .orderBy(
-      query.preferred?.length
-        ? sql`array_position(ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(query.preferred)}::jsonb)),${hub.slug}) NULLS LAST`
-        : asc(hub.name),
+      query.ids?.length
+        ? sql`array_position(ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(query.ids)}::jsonb)),${hub.id}::text)`
+        : query.preferred?.length
+          ? sql`array_position(ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(query.preferred)}::jsonb)),${hub.slug}) NULLS LAST`
+          : asc(hub.name),
       asc(hub.name),
       asc(hub.id),
     )

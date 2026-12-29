@@ -95,3 +95,7 @@ Entity, section and type archive metadata uses the configured absolute origin. A
 ## Phase 07.5 collection metadata
 
 The category/topic/series views use CollectionPage and breadcrumb data with configured absolute URLs, preserve article canonicals, and keep all local/demo responses noindex. Paged lists identify their current normalized query and do not canonicalize distinct pages to page one. The sitemap includes only eligible collections with public editions and their clean paths. Full launch indexability review remains Phase 07.7.
+
+## Phase 07.6 website preview and eligibility
+
+The administrative preview and its derivatives require a valid authorized studio session on every request. Preview pages use noindex, no-store and no-referrer. The admin shell and public canonical article contract stay separate. Public settings, metadata and discovery use active config only. Links and assets still require current eligible published destinations. Local indexing rules are unchanged.

@@ -324,5 +324,26 @@ export const publicationSettings = pgTable("editorial_site_settings", {
   key: text("key").primaryKey(),
   version: integer("version").notNull(),
   config: jsonb("config").notNull(),
+  presentation: jsonb("presentation"),
   updatedAt: time("updated_at").notNull().defaultNow(),
 });
+
+export const websiteDraft = pgTable("editorial_website_draft", {
+  scope: text("scope").primaryKey(),
+  revision: integer("revision").notNull(),
+  data: jsonb("data"),
+  actorId: uuid("actor_id"),
+  updatedAt: time("updated_at").notNull().defaultNow(),
+});
+
+export const websiteEdition = pgTable(
+  "editorial_website_edition",
+  {
+    scope: text("scope").notNull(),
+    version: integer("version").notNull(),
+    data: jsonb("data").notNull(),
+    actorId: uuid("actor_id"),
+    publishedAt: time("published_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.scope, t.version] })],
+);

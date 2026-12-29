@@ -60,13 +60,14 @@ try {
     "workflow-writer",
     "workflow-editor",
     "site-owner",
+    "site-review-owner",
     "football-owner",
     "football-writer",
   ]) {
     const role = fixtureKey
       .replace("editorial-", "")
       .replace("workflow-", "")
-      .replace("site-", "")
+      .replace(/^site-(?:review-)?/, "")
       .replace("football-", "");
     const email = `workspace-${role}-${randomUUID()}@identity.test`;
     const password = randomUUID() + "-local-fixture";

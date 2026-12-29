@@ -126,3 +126,7 @@ Competition and team hubs resolve eligible canonical slugs and honor historical 
 ## Phase 07.5 Knowledge Centre
 
 Server Components share the reader shell and call the bounded learning projection in src/server/editorial/knowledge.ts. Learning routes use stable education UUIDs and checked live taxonomy identity, while rendered articles and sequence order use eligible publication snapshots. Dedicated collection and card projections avoid fetching full article bodies for discovery. The public reader does not join working article relation tables. Pagination and filters use GET. The existing protected media route remains the final delivery authority.
+
+## Phase 07.6 website workspace
+
+The administrative Website module uses the existing studio shell and `owners.manage`. Its API writes a versioned draft and requires the exact draft and reviewed live versions to publish. Public server reads retain one request-memoized active settings projection. The shared reader also supports explicit settings injection on the guarded administrative preview route with no shared cache. An exact same-origin frame exception applies to that preview route. The guarded preview derivative endpoint still checks current public media eligibility. Individual institutional pages have separate draft and publication actions. See the [Phase 07.6 report](PHASE_07_6_REPORT.md).

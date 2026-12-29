@@ -379,11 +379,11 @@ docker compose --profile tools run --rm --no-deps identity-tools npm run test:sm
 
 Normal local URLs: `http://localhost:3000`, `http://localhost:3000/admin`, `http://localhost:8025`. The original account, database records, storage and Docker volumes are preserved; no normal-database migration or seed ran. No security controls, role policies or database schema changed. Phase 07 remains unstarted. See DECISIONS for audit choices and README/DEPLOYMENT for editor setup.
 
-## 2026-12-20 · Phase 07 reader preview
+## 2026-12-20 ï¿½ Phase 07 reader preview
 
 Partial implementation. See PHASE_07_REPORT.md for the route and file inventory, commands, 211-file type audit, production build, 27 unit and 76 integration results, separate browser runs including the recovery failure and successful rerun, 66 local screenshots, migration, storage limitations and remaining acceptance work. Continue Phase 07. Do not begin Phase 08.
 
-## 2026-12-20 · Phase 07.1 persistent demo
+## 2026-12-20 ï¿½ Phase 07.1 persistent demo
 
 Completed the local demo checkpoint. The development homepage is the empty fallback. Open http://127.0.0.1:3001 for the weekend edition and http://127.0.0.1:8026 for the prepared demo owner invitation. Both installations are running. See PHASE_07_1_REPORT.md for files, commands, preservation checks, screenshots and limitations.
 
@@ -429,3 +429,13 @@ The main and demo runtime DB and storage volumes remain isolated with their insp
 
 
 Final separated-origin HTTPS run passed 16 of 16 in 5.3 minutes in the definition-seeded isolated project. The corrected MFA case passed in 21.5 seconds. Both isolated projects stopped with volumes retained. Main and demo continued to return HTTP 200 for health on the shared final image. The next checkpoint after review is Phase 07.6.
+
+## Phase 07.6 - Website customization
+
+Extended the existing Website workspace with branding, navigation, homepage, Knowledge Centre, directory presentation, footer, institutional pages and review. Website edits now use persisted drafts and exact-revision publication. Institutional pages retain separate publication actions. Public article URLs remain `/articles/[slug]`.
+
+The additive upgrade retained the original runtime app, database and media configuration, site settings and inspected editorial counts. See the [Phase 07.6 report](PHASE_07_6_REPORT.md) for changed paths, actual verification results, manual review and open gates. Phase 07.7 and later checkpoints remain pending owner review.
+
+The final Docker production build, strict TypeScript, ESLint, 37 unit cases, 83 integration cases, isolated upgrade and rollback rehearsal, dependency audit and main smoke passed. The read-only demo passed 56 article, 112 discovery and 126 Knowledge Centre cases. The main and demo browser captures retained the baseline output, with 19 byte-identical pairs and one main desktop Teams capture that matched visually on the visual rebuild.
+
+All 17 HTTPS scenarios have passing results across the release suite and focused retry. The final CSS-only build passed the targeted preview, responsive and error contrast checks. Both main and demo are healthy on the same image with their original volumes. The isolated stacks were stopped with volumes retained. Manual owner visual, screen-reader, native zoom and physical-device review remain open. The report links the screenshots and actual command results.

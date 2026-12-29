@@ -54,6 +54,7 @@ try {
           "editorial_publication",
           "editorial_approval_media",
           "editorial_delivery_event",
+          "editorial_website_edition",
           "football_publication_hub",
           "football_publication_section",
           "football_publication_fixture",

@@ -158,10 +158,18 @@ export async function learningCollections(
     size?: number;
     intersects?: SQL;
     exclude?: string;
+    ids?: string[];
   } = {},
   now = new Date(),
 ) {
-  const { q, page = 1, size = learningPageSize, intersects, exclude } = options;
+  const {
+    q,
+    page = 1,
+    size = learningPageSize,
+    intersects,
+    exclude,
+    ids,
+  } = options;
   const rows = await db
     .select(identity)
     .from(collection)
@@ -169,6 +177,7 @@ export async function learningCollections(
       and(
         eq(collection.kind, kind),
         isNull(collection.archivedAt),
+        ids ? inArray(collection.id, ids) : undefined,
         exclude ? sql`${collection.id}<>${exclude}` : undefined,
         q
           ? sql`(${collection.name} ilike ${literalMatch(q)} or ${collection.slug} ilike ${literalMatch(q)}
@@ -180,6 +189,7 @@ export async function learningCollections(
     .orderBy(asc(collection.position), asc(collection.name), asc(collection.id))
     .limit(size + 1)
     .offset((page - 1) * size);
+  if (ids) rows.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   return { items: rows.slice(0, size), more: rows.length > size };
 }
 
@@ -292,6 +302,16 @@ export async function guides(
     items: rows.rows.slice(0, size).map(toCard),
     more: rows.rows.length > size,
   };
+}
+
+export async function selectedLearningGuides(ids: string[], limit: number) {
+  if (!ids.length) return [];
+  const rows = await db.execute<CardRow>(sql`
+    select ${cardFields} ${editions} where ${eligible(new Date())} and ${allEducation}
+    and ${article.id}::text in (select jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb))
+    order by array_position(ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)),${article.id}::text)
+    limit ${limit}`);
+  return rows.rows.map(toCard);
 }
 
 export async function latestLearningGuides(

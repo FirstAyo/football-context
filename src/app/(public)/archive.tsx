@@ -2,6 +2,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { publishedContent } from "@/server/editorial/published";
 import { Avatar } from "./articles/reading";
 import { Reader, Stories, PageHead, Learning } from "./stories";
+import { loadSettings } from "@/server/publication-settings";
 
 const destinations = new Map([
   ["match-analysis", "match-analysis"],
@@ -33,6 +34,7 @@ export async function Archive({
   )
     notFound();
   const page = Number(raw);
+  const website = await loadSettings();
   const route = destinations.get(slug);
   if (kind === "category" && !title && route)
     permanentRedirect("/" + route + (page > 1 ? "?page=" + page : ""));
@@ -59,7 +61,7 @@ export async function Archive({
     (await publishedContent({ archive, learning: knowledge, page: page + 1 }))
       .length > 0;
   return (
-    <Reader>
+    <Reader website={website}>
       {knowledge || kind === "topic" || slug === "football-explained" ? (
         <Learning
           title={heading}
@@ -94,7 +96,10 @@ export async function Archive({
         </PageHead>
       )}
       {items.length ? (
-        <Stories items={items} />
+        <Stories
+          items={items}
+          mode={website.presentation.listings === "list" ? "compact" : "grid"}
+        />
       ) : (
         <p>No articles have been published here yet.</p>
       )}

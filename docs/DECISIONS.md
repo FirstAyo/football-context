@@ -139,7 +139,7 @@ Browser harness correction (2026-12-19): the loaded Docker rerun passed 15/17 sc
 Resolve the current publication on each request, including after worker activity. React cache is request-scoped only. Published slugs remain independent of placements. Category aliases redirect permanently to dedicated destinations. Keep deployment-wide noindex while production launch gates are incomplete.
 Use one versioned settings row with compare-and-swap, transactional staff audit, a constrained schema and the existing owner-management grant as the initial narrow administrative boundary. Public code reads settings without session lookup. Institutional copy is plain text, disabled by default. Never interpret stored copy as markup.
 
-## 2026-12-20 · Phase 07.1 persistent local demo
+## 2026-12-20 ï¿½ Phase 07.1 persistent local demo
 
 Use a random, validated reader-demo Compose project and the ordinary app, storage, Mailpit, worker and database definitions. Host-only cookies distinguish 127.0.0.1 from localhost. A dedicated initialization script marks reader_demo at cluster creation. The maintenance command checks the project, container, local origins, database identity and marker, internal endpoints and advisory lock before writes. Never use development records as a seed source.
 
@@ -162,3 +162,9 @@ Use stable section keys and existing canonical hub URLs for server-rendered disc
 ## Phase 07.5 published learning
 
 Keep /knowledge as a compact education landing. Bind the four primary category archives to existing seeded identity IDs. Keep /football-explained and the three current /category routes. Publish topic discovery at /topics and redirect the former /football-explained/[topic] route. Retain /series identity paths. Resolve taxonomy renames through live identity or still-eligible snapshots. Topic and series content comes from real snapshotted relationships and active editorial authority. A shared series order controls both list and article neighbors. Linked collection images inherit existing member-media authorization. Plan independent knowledge settings, broader indexing, and full accessibility review only in their authorized phases.
+
+## Phase 07.6 website publication
+
+Use one shared website draft per environment with an expected monotonically increasing draft revision. Require the reviewed live version to publish. Recheck current administrative scope and published references in the same transaction that writes the active row, immutable edition and audit event. Restore copies an edition into a draft for a separate review. Keep page drafts and publication on independent scopes. Existing `owners.manage` and privileged MFA guard these operations.
+
+Null presentation inherits the existing reader configuration. The upgrade leaves legacy JSON and active versions in place and initializes one history record from an existing configured row. A runtime without a saved settings row derives its existing defaults until the first deliberate publish. Render preview with the shared public Server Components and an explicitly selected saved revision on the administrative origin. Public readers continue to resolve eligibility dynamically. Use the compatibility and rollback procedure in the [Phase 07.6 report](PHASE_07_6_REPORT.md).

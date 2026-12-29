@@ -11,6 +11,8 @@ import {
 } from "@/lib/editorial/knowledge";
 import type { PublicQuery } from "@/lib/football/discovery";
 import {
+  allEducation,
+  selectedLearningGuides,
   collectionCovers,
   educationArchiveKey,
   educationCategories,
@@ -23,7 +25,10 @@ import {
   seriesPage,
   seriesPageSize,
 } from "@/server/editorial/knowledge";
-import { loadSettings } from "@/server/publication-settings";
+import {
+  loadSettings,
+  type ReaderSettings,
+} from "@/server/publication-settings";
 import { BrowseNav, DiscoveryHeading, EmptyDiscovery } from "./discovery-ui";
 import {
   articlePath,
@@ -78,17 +83,29 @@ async function tiles(
   }));
 }
 
-export function knowledgeMetadata() {
-  return learningMetadata(knowledgeTitle, knowledgeIntro, knowledgeLink.href);
+export async function knowledgeMetadata() {
+  const { presentation } = await loadSettings();
+  return learningMetadata(
+    presentation.knowledge?.title ?? knowledgeTitle,
+    presentation.knowledge?.intro ?? knowledgeIntro,
+    knowledgeLink.href,
+  );
 }
-
-export async function KnowledgeLanding() {
-  const [{ config }, categories, topics, series] = await Promise.all([
-    loadSettings(),
-    educationCategories(),
-    learningCollections("topic", { size: 6 }),
-    learningCollections("series", { size: 3 }),
-  ]);
+export function KnowledgeLanding() {
+  return <KnowledgeReader />;
+}
+export async function KnowledgeReader({
+  website,
+  theme,
+}: {
+  website?: ReaderSettings;
+  theme?: "light" | "dark";
+}) {
+  const site = website ?? (await loadSettings());
+  const { config, presentation } = site;
+  const custom = presentation.knowledge;
+  const title = custom?.title ?? knowledgeTitle;
+  const intro = custom?.intro ?? knowledgeIntro;
   const feature = config.sections.find(
     (item) => item.key === "football-explained" && item.enabled && item.manual,
   );
@@ -100,20 +117,83 @@ export async function KnowledgeLanding() {
         .filter(Boolean) ?? [],
     ),
   ].slice(0, 9);
-  const [latest, seriesTiles, topicTiles, categoryCovers] = await Promise.all([
-    latestLearningGuides(preferred),
-    tiles("series", series.items, true),
-    tiles("topic", topics.items),
+  async function featured() {
+    if (custom?.featured.enabled === false)
+      return { items: [], curated: false };
+    if (custom?.featured.mode === "manual")
+      return {
+        items: await selectedLearningGuides(
+          custom.featured.ids,
+          custom.featured.limit,
+        ),
+        curated: true,
+      };
+    if (custom?.featured.mode === "automatic")
+      return {
+        ...(await guides(allEducation, {}, custom.featured.limit)),
+        curated: false,
+      };
+    return latestLearningGuides(preferred);
+  }
+  function collection(
+    kind: "topic" | "series",
+    block: NonNullable<typeof custom>["topics"] | undefined,
+    size: number,
+  ) {
+    if (block?.enabled === false) return { items: [] };
+    const ids = block?.mode === "manual" ? block.ids : undefined;
+    return learningCollections(kind, {
+      size: ids?.length ?? block?.limit ?? size,
+      ids,
+    });
+  }
+  const [allCategories, topics, series, latest] = await Promise.all([
+    educationCategories(),
+    collection("topic", custom?.topics, 6),
+    collection("series", custom?.series, 3),
+    featured(),
+  ]);
+  const categories = custom
+    ? custom.categories.flatMap((item) => {
+        const found = allCategories.find((row) => row.key === item.key);
+        return item.enabled && found ? [found] : [];
+      })
+    : allCategories;
+  const [seriesTiles, topicTiles, categoryCovers] = await Promise.all([
+    tiles("series", series.items.slice(0, custom?.series.limit ?? 3), true),
+    tiles("topic", topics.items.slice(0, custom?.topics.limit ?? 6)),
     collectionCovers(categories.map(({ id }) => id)),
   ]);
+  const blocks = {
+    featured: latest.items.length > 0 && (
+      <section key="featured" className="learning-block">
+        <DiscoveryHeading
+          title={latest.curated ? "Featured guides" : "Latest guides"}
+        />
+        <GuideCards items={latest.items} />
+      </section>
+    ),
+    topics: topicTiles.length > 0 && (
+      <section key="topics" className="learning-block">
+        <DiscoveryHeading title="Explore topics" href="/topics" />
+        <CollectionTiles items={topicTiles} />
+      </section>
+    ),
+    series: seriesTiles.length > 0 && (
+      <section key="series" className="learning-block">
+        <DiscoveryHeading
+          title="Learn in order"
+          href="/series"
+          linkLabel="View all series"
+        />
+        <CollectionTiles style="series" items={seriesTiles} />
+      </section>
+    ),
+  };
   return (
-    <Reader>
+    <Reader website={site} themeOverride={theme}>
       <div className="learning-page">
-        <LearningHeader
-          title={knowledgeTitle}
-          description={knowledgeIntro}
-          hero
-        >
+        <LearningHeader title={title} description={intro} hero>
           <nav
             aria-label="Browse the Knowledge Centre"
             className="learning-actions"
@@ -142,42 +222,21 @@ export async function KnowledgeLanding() {
             />
           </section>
         )}
-        {latest.items.length > 0 && (
-          <section className="learning-block">
-            <DiscoveryHeading
-              title={latest.curated ? "Featured guides" : "Latest guides"}
-            />
-            <GuideCards items={latest.items} />
-          </section>
+        {(custom?.order ?? (["featured", "topics", "series"] as const)).map(
+          (key) => blocks[key],
         )}
-        {topics.items.length > 0 && (
-          <section className="learning-block">
-            <DiscoveryHeading title="Explore topics" href="/topics" />
-            <CollectionTiles items={topicTiles} />
-          </section>
+        {!Object.values(blocks).some(Boolean) && !custom && (
+          <p className="learning-block">
+            Guides will appear as they’re published.
+          </p>
         )}
-        {series.items.length > 0 && (
-          <section className="learning-block">
-            <DiscoveryHeading
-              title="Learn in order"
-              href="/series"
-              linkLabel="View all series"
-            />
-            <CollectionTiles style="series" items={seriesTiles} />
-          </section>
+        {!website && (
+          <LearningSchema
+            title={title}
+            path={knowledgeLink.href}
+            items={latest.items}
+          />
         )}
-        {!latest.items.length &&
-          !topics.items.length &&
-          !series.items.length && (
-            <p className="learning-block">
-              Guides will appear as they’re published.
-            </p>
-          )}
-        <LearningSchema
-          title={knowledgeTitle}
-          path={knowledgeLink.href}
-          items={latest.items}
-        />
       </div>
     </Reader>
   );

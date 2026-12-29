@@ -16,6 +16,11 @@ import {
 } from "@/lib/football/discovery";
 import { Reader } from "./stories";
 import {
+  loadSettings,
+  type ReaderSettings,
+} from "@/server/publication-settings";
+import { websiteReferences } from "@/server/website-targets";
+import {
   BrowseNav,
   Crumbs,
   DiscoveryHeading,
@@ -74,9 +79,13 @@ export function directoryMetadata(key: DirectoryKey, raw: PublicQuery) {
 export async function Directory({
   name,
   query,
+  website,
+  theme,
 }: {
   name: DirectoryKey;
   query: Promise<PublicQuery>;
+  website?: ReaderSettings;
+  theme?: "light" | "dark";
 }) {
   const { title, description } = directoryNames[name];
   const path = "/" + name,
@@ -107,9 +116,23 @@ export async function Directory({
   const href = (page: number) =>
     discoveryUrl(path, { q: state.q, format, competition, season, page });
   const filtered = Boolean(state.q || format || competition || season);
+  const site = website ?? (await loadSettings());
+  const queued = teams
+    ? site.presentation.highlights.teams
+    : site.presentation.highlights.competitions;
+  const choices =
+    !filtered && state.page === 1
+      ? await websiteReferences(teams ? "team" : "competition", { ids: queued })
+      : [];
+  const highlights = queued.flatMap((id) => {
+    const match = choices.find((row) => row.id === id);
+    return match && (!leagues || match.scope === "domestic-league")
+      ? [match]
+      : [];
+  });
   const label = teams ? "team" : leagues ? "league" : "competition";
   return (
-    <Reader>
+    <Reader website={site} themeOverride={theme}>
       <div className="discover-index">
         <Crumbs title={title} />
         <header className="discover-heading">
@@ -201,6 +224,31 @@ export async function Directory({
           (state.season && !season) ||
           (state.format && !format)) && (
           <p className="discover-note">An unavailable filter was cleared.</p>
+        )}
+        {highlights.length > 0 && (
+          <section className="discover-browse">
+            <DiscoveryHeading
+              title={
+                teams ? "Featured teams" : "Featured " + title.toLowerCase()
+              }
+            />
+            <div className="entity-grid">
+              {highlights.map((item) => (
+                <EntityCard
+                  key={item.id}
+                  entity={{
+                    ...item,
+                    kind: teams ? "team" : "competition",
+                    slug: item.href.split("/").at(-1)!,
+                    name: item.label,
+                    markId: null,
+                    markCredit: null,
+                    markLicense: null,
+                  }}
+                />
+              ))}
+            </div>
+          </section>
         )}
         {items.length ? (
           <section className="discover-browse">

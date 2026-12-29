@@ -8,7 +8,16 @@ import {
   publicCategories,
   type publishedContent,
 } from "@/server/editorial/published";
-import { loadSettings } from "@/server/publication-settings";
+import {
+  loadSettings,
+  type ReaderSettings,
+} from "@/server/publication-settings";
+import {
+  fixedDestination,
+  resolvedLinks,
+  websiteReferences,
+} from "@/server/website-targets";
+import type { SiteLink } from "@/lib/website";
 import { educationCategories } from "@/server/editorial/knowledge";
 import { Masthead, type Destination, type Group } from "./theme";
 import "@fontsource/space-grotesk/latin-700.css";
@@ -29,11 +38,28 @@ export async function learningLinks() {
     dest("series", "Series"),
   ];
 }
-function Brand({ name, demo }: { name: string; demo: boolean }) {
+function Brand({
+  name,
+  demo,
+  logo,
+}: {
+  name: string;
+  demo: boolean;
+  logo?: string;
+}) {
   const plain = demo ? name.replace(/\s*·\s*Demo$/i, "") : name;
   return (
     <Link className="brand" href="/" aria-label={plain + " home"}>
-      {plain.toLowerCase() === "football context" ? (
+      {logo ? (
+        <Image
+          className="website-logo"
+          src={logo}
+          width={210}
+          height={62}
+          unoptimized
+          alt=""
+        />
+      ) : plain.toLowerCase() === "football context" ? (
         <span>
           football<b>context.</b>
         </span>
@@ -56,18 +82,27 @@ function group(label: string, links: Destination[]) {
     </nav>
   ) : null;
 }
-export async function Reader({ children }: { children: React.ReactNode }) {
-  const { config } = await loadSettings();
+export async function Reader({
+  children,
+  website,
+  themeOverride,
+}: {
+  children: React.ReactNode;
+  website?: ReaderSettings;
+  themeOverride?: "light" | "dark";
+}) {
+  const { config, presentation } = website ?? (await loadSettings());
   const demo =
     process.env.DEPLOYMENT_ENV === "local" &&
     process.env.POSTGRES_DB === "reader_demo";
   const pref = (await cookies()).get("reader_theme")?.value;
-  const theme = pref === "light" || pref === "dark" ? pref : "system";
+  const theme =
+    themeOverride ?? (pref === "light" || pref === "dark" ? pref : "system");
   const enabled = config.links.filter((l) => l.enabled);
   const search = enabled.find((l) => l.key === "search" && !l.footer);
   const learn = await learningLinks();
   const available = await categories();
-  const groups: Group[] = enabled
+  const inherited: Group[] = enabled
     .filter((l) => !l.footer && l !== search)
     .map(({ key, label }) => {
       const base = dest(key, label);
@@ -90,18 +125,64 @@ export async function Reader({ children }: { children: React.ReactNode }) {
         };
       return base;
     });
+  const entries = [
+    ...(presentation.menu ?? []).flatMap((parent) => [
+      parent,
+      ...parent.children,
+    ]),
+    ...(presentation.footer ?? []).flatMap((block) => block.links),
+  ];
+  const [resolved, images] = await Promise.all([
+    resolvedLinks(
+      entries.flatMap((item) =>
+        item.enabled && item.target ? [item.target] : [],
+      ),
+    ),
+    websiteReferences("asset", {
+      ids: presentation.logo ? [presentation.logo] : [],
+    }),
+  ]);
+  function resolve(item: SiteLink) {
+    if (!item.enabled || !item.target) return null;
+    const href =
+      item.target.kind === "route"
+        ? fixedDestination(item.target.value, config.pages)
+        : resolved.get(item.target.kind + ":" + item.target.value);
+    return href ? { href, label: item.label } : null;
+  }
+  const groups =
+    presentation.menu === null
+      ? inherited
+      : presentation.menu.flatMap((item) => {
+          if (!item.enabled) return [];
+          const own = resolve(item);
+          const children = item.children.flatMap(
+            (child) => resolve(child) ?? [],
+          );
+          if (!children.length) return own ? [own] : [];
+          return [
+            {
+              label: item.label,
+              href: own?.href ?? "#menu-" + item.id,
+              children:
+                own && !children.some((child) => child.href === own.href)
+                  ? [own, ...children]
+                  : children,
+            },
+          ];
+        });
   const pages = config.pages.filter((p) => p.enabled);
   const legal = pages.filter((p) =>
     ["privacy-policy", "terms-of-use"].includes(p.key),
   );
-  const brand = <Brand name={config.name} demo={demo} />;
+  const brand = <Brand name={config.name} demo={demo} logo={images[0]?.href} />;
   return (
     <div className="reader" data-theme={theme} data-accent={config.accent}>
       <Masthead
         brand={brand}
         groups={groups}
         initial={theme}
-        search={search?.label ?? ""}
+        search={search?.label ?? (presentation.menu ? "Search" : "")}
       />
       <main id="main" className="shell" tabIndex={-1}>
         {children}
@@ -113,31 +194,59 @@ export async function Reader({ children }: { children: React.ReactNode }) {
               {brand}
               <p>{config.tagline}</p>
               {config.footer && <p>{config.footer}</p>}
+              {presentation.social.length > 0 && (
+                <nav aria-label="Social profiles" className="website-social">
+                  {presentation.social.map((link) => (
+                    <a href={link.url} key={link.platform} rel="noreferrer">
+                      {link.platform === "youtube"
+                        ? "YouTube"
+                        : link.platform === "instagram"
+                          ? "Instagram"
+                          : "Bluesky"}
+                    </a>
+                  ))}
+                </nav>
+              )}
             </div>
-            {group(
-              "Explore",
-              enabled
-                .filter(
-                  (l) =>
-                    l.footer ||
-                    ["latest", "competitions", "teams", "leagues"].includes(
-                      l.key,
-                    ),
-                )
-                .map((l) => dest(l.key, l.label)),
+            {presentation.footer ? (
+              presentation.footer
+                .filter((block) => block.enabled)
+                .map((block) => (
+                  <div key={block.id}>
+                    {group(
+                      block.label,
+                      block.links.flatMap((item) => resolve(item) ?? []),
+                    )}
+                  </div>
+                ))
+            ) : (
+              <>
+                {group(
+                  "Explore",
+                  enabled
+                    .filter(
+                      (l) =>
+                        l.footer ||
+                        ["latest", "competitions", "teams", "leagues"].includes(
+                          l.key,
+                        ),
+                    )
+                    .map((l) => dest(l.key, l.label)),
+                )}
+                {group("Learn", [
+                  ...enabled
+                    .filter((link) => link.key === "knowledge" && !link.footer)
+                    .map((link) => dest(link.key, link.label)),
+                  ...learn,
+                ])}
+                {group("Publication", [
+                  ...pages
+                    .filter((p) => !legal.includes(p))
+                    .map((p) => dest(p.key, p.label)),
+                  dest("rss.xml", "RSS feed"),
+                ])}
+              </>
             )}
-            {group("Learn", [
-              ...enabled
-                .filter((link) => link.key === "knowledge" && !link.footer)
-                .map((link) => dest(link.key, link.label)),
-              ...learn,
-            ])}
-            {group("Publication", [
-              ...pages
-                .filter((p) => !legal.includes(p))
-                .map((p) => dest(p.key, p.label)),
-              dest("rss.xml", "RSS feed"),
-            ])}
           </div>
           <div className="credits">
             <span>

@@ -309,35 +309,348 @@ test("owner workspace: responsive themes, dialogs, invitations, roles, staff and
   expect(external).toEqual([]);
 });
 
-test("site owner can preview and apply publication settings", async ({
+test("site owner reviews, previews and publishes the exact saved website revision", async ({
   page,
 }) => {
-  test.setTimeout(90000);
+  test.setTimeout(180000);
   await enroll(page, fixtures()["site-owner"], "Publication Test Owner");
-  await page.goto(admin + "/site");
-  const form = page.locator(".site-controls");
-  await expect(form).toBeVisible();
-  await form
-    .getByLabel("Tagline", { exact: true })
-    .fill("Stories from the test newsroom");
-  await form.getByRole("button", { name: "Preview changes" }).click();
-  await expect(form.getByText("Stories from the test newsroom")).toBeVisible();
-  for (const width of [320, 390, 768, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.screenshot({
-      path: "test-results/reader/site-" + width + ".png",
-      fullPage: true,
-    });
+  const path = admin + "/site";
+  const api = admin + "/api/site";
+  const publicSite = process.env.TEST_BASE_URL!;
+  const heading = "Stories from the test newsroom " + randomUUID().slice(0, 8);
+  const learningHeading = "Learning from the test newsroom";
+  const footerDescription = "Isolated footer configuration";
+  const screenshots = "test-results/phase-07-6/after/";
+  const counter = new Set<number>();
+  async function next(action: () => Promise<void>, status = 200) {
+    const response = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === "/api/site" &&
+        r.request().method() === "POST",
+    );
+    await action();
+    const saved = await response;
+    expect(saved.status()).toBe(status);
+    const body = await saved.json();
+    if (body.revision) counter.add(body.revision);
+    return body;
   }
-  const result = page.waitForResponse(
-    (r) =>
-      new URL(r.url()).pathname === "/api/site" &&
-      r.request().method() === "POST",
+  await page.goto(path);
+  await expect(page.getByRole("heading", { name: "Branding" })).toBeVisible();
+  expect(
+    (
+      await page.request.post(api, {
+        headers: { origin: admin },
+        data: { version: 0, config: {} },
+      })
+    ).status(),
+  ).toBe(400);
+  expect(
+    (
+      await page.request.post(api, {
+        headers: { origin: publicSite },
+        data: { action: "discard", revision: 1 },
+      })
+    ).status(),
+  ).toBe(403);
+  expect(
+    (await page.request.get(publicSite + "/admin/site/preview")).status(),
+  ).toBeGreaterThanOrEqual(400);
+  await page.getByLabel("Tagline", { exact: true }).fill(heading);
+  const result = await next(() =>
+    page.getByRole("button", { name: "Save draft", exact: true }).click(),
   );
-  await form.getByRole("button", { name: "Apply to public website" }).click();
-  expect((await result).status()).toBe(200);
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Stories from the test newsroom",
+  await expect(
+    page.getByText("Draft revision " + result.revision, { exact: false }),
+  ).toBeVisible();
+  expect(
+    (
+      await (await page.request.get(publicSite + "/?preview=true")).text()
+    ).includes(heading),
+  ).toBe(false);
+  const stale = await page.request.post(api, {
+    headers: { origin: admin },
+    data: { action: "discard", revision: result.revision + 1 },
+  });
+  expect(stale.status()).toBe(409);
+  await page.getByRole("button", { name: "Preview saved settings" }).click();
+  await page
+    .getByRole("combobox", { name: "Version", exact: true })
+    .selectOption("draft");
+  const iframe = page.frameLocator("iframe[title='Protected reader preview']");
+  await expect(iframe.locator("h1")).toHaveText(heading);
+  await expect(iframe.locator(".reader .mast")).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.screenshot({ path: screenshots + "preview-desktop-light.png" });
+  await page.getByRole("button", { name: "Mobile", exact: true }).click();
+  await page
+    .getByRole("complementary", { name: "Reader preview" })
+    .getByRole("combobox", { name: "Appearance", exact: true })
+    .selectOption("dark");
+  await expect(iframe.locator(".reader")).toHaveAttribute("data-theme", "dark");
+  await expect(iframe.locator(".reader .mast")).toBeVisible();
+  expect(
+    (await page.locator("iframe").boundingBox())?.width,
+  ).toBeLessThanOrEqual(390);
+  await page.locator("iframe").screenshot({
+    path: screenshots + "preview-mobile-dark.png",
+  });
+  await page.getByRole("button", { name: "Hide preview" }).click();
+  await page.goto(path + "?module=changes");
+  await expect(
+    page.getByRole("heading", { name: "Changes", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator(".site-diff dd").filter({ hasText: heading }),
+  ).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  const publish = await next(() =>
+    page.getByRole("button", { name: "Publish changes", exact: true }).click(),
   );
+  await expect(
+    page.getByText("Live version " + publish.version, { exact: false }),
+  ).toBeVisible();
+  expect(await (await page.request.get(publicSite)).text()).toContain(heading);
+  expect(
+    (
+      await page.request.post(api, {
+        headers: { origin: admin },
+        data: { action: "publish", revision: result.revision, live: 0 },
+      })
+    ).status(),
+  ).toBe(409);
+  expect(counter.size).toBe(2);
+
+  await page.goto(path + "?module=pages");
+  await page
+    .getByLabel("Title", { exact: true })
+    .fill("About the isolated test publication");
+  await page
+    .getByLabel("Approved plain text")
+    .fill(
+      "Original placeholder written only for this isolated website publication test.",
+    );
+  await page.getByLabel("Publish this page when applied").check();
+  await next(() =>
+    page.getByRole("button", { name: "Save page draft" }).click(),
+  );
+  await expect(
+    page.getByRole("button", { name: "Publish page", exact: true }),
+  ).toBeEnabled();
+  expect((await page.request.get(publicSite + "/about")).status()).toBe(404);
+  page.once("dialog", (dialog) => dialog.accept());
+  await next(() =>
+    page.getByRole("button", { name: "Publish page", exact: true }).click(),
+  );
+  expect((await page.request.get(publicSite + "/about")).status()).toBe(200);
+
+  for (const [panel, button] of [
+    ["navigation", "Customize header"],
+    ["homepage", "Customize sections"],
+    ["knowledge", "Customize Knowledge Centre"],
+    ["footer", "Customize groups"],
+  ]) {
+    await page.goto(path + "?module=" + panel);
+    const customize = page.getByRole("button", { name: button, exact: true });
+    await customize.click();
+    if (panel === "knowledge")
+      await page.getByLabel("Title", { exact: true }).fill(learningHeading);
+    if (panel === "footer")
+      await page
+        .getByLabel("Footer description", { exact: true })
+        .fill(footerDescription);
+    const saved = await next(() =>
+      page.getByRole("button", { name: "Save draft", exact: true }).click(),
+    );
+    await expect(
+      page.getByText("Draft revision " + saved.revision, { exact: false }),
+    ).toBeVisible();
+  }
+  await page.goto(path + "?module=directories");
+  await page
+    .getByRole("combobox", { name: "Archive stories", exact: true })
+    .selectOption("list");
+  const layouts = await next(() =>
+    page.getByRole("button", { name: "Save draft", exact: true }).click(),
+  );
+  await expect(
+    page.getByText("Draft revision " + layouts.revision, { exact: false }),
+  ).toBeVisible();
+  for (const panel of [
+    "branding",
+    "navigation",
+    "homepage",
+    "knowledge",
+    "directories",
+    "footer",
+    "pages",
+    "changes",
+  ]) {
+    await page.goto(path + "?module=" + panel);
+    for (const width of [1440, 390, 320, 768, 1024, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      if (width === 1440 || width === 390)
+        await page.screenshot({
+          path: screenshots + panel + "-" + width + ".png",
+        });
+    }
+  }
+  const knowledge = async () =>
+    (await page.request.get(publicSite + "/knowledge")).text();
+  expect(await knowledge()).not.toContain(learningHeading);
+  await page.goto(path + "?module=changes");
+  page.once("dialog", (dialog) => dialog.accept());
+  await next(() =>
+    page.getByRole("button", { name: "Publish changes", exact: true }).click(),
+  );
+  expect(await knowledge()).toContain(learningHeading);
+  expect(await (await page.request.get(publicSite)).text()).toContain(
+    footerDescription,
+  );
+  const latest = await page.request.get(publicSite + "/latest");
+  expect((await latest.text()).includes("stories compact-group")).toBe(true);
+});
+
+test("website forms reflow in dark mode and preview requires an active private session", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(150000);
+  const path = admin + "/site";
+  const publicSite = process.env.TEST_BASE_URL!;
+  const preview =
+    "/site/preview?view=live&surface=home&theme=dark&revision=0";
+  await enroll(page, fixtures()["site-review-owner"], "Publication Visual Review");
+  const unhydrated = await browser.newContext({
+    javaScriptEnabled: false,
+    storageState: await page.context().storageState(),
+  });
+  try {
+    const serverPage = await unhydrated.newPage();
+    await serverPage.goto(path);
+    await expect(serverPage.locator(".site-fields")).toHaveAttribute(
+      "disabled",
+      "",
+    );
+    await expect(
+      serverPage.locator(".site-title button").filter({
+        hasText: "Preview saved settings",
+      }),
+    ).toBeDisabled();
+  } finally {
+    await unhydrated.close();
+  }
+  await page.goto(path);
+  for (const theme of ["light", "dark"]) {
+    await page.getByLabel("Appearance", { exact: true }).selectOption(theme);
+    await expect(page.locator(".admin-workspace")).toHaveAttribute(
+      "data-theme",
+      theme,
+    );
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .include(".site-workspace")
+            .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+            .analyze()
+        ).violations.map(({ id, nodes }) => ({
+          id,
+          targets: nodes.map((node) => node.target),
+        })),
+      ).toEqual([]);
+    }
+  }
+  for (const panel of [
+    "branding",
+    "navigation",
+    "homepage",
+    "knowledge",
+    "directories",
+    "footer",
+    "pages",
+    "changes",
+  ]) {
+    await page.goto(path + "?module=" + panel);
+    await expect(page.locator(".admin-workspace")).toHaveAttribute(
+      "data-theme",
+      "dark",
+    );
+    for (const width of [1440, 390, 320, 768, 1024, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      if (width === 1440 || width === 390)
+        await page.screenshot({
+          path: `test-results/phase-07-6/after/${panel}-${width}-dark.png`,
+        });
+    }
+  }
+  await page.goto(path);
+  const name = page.getByLabel("Site name", { exact: true });
+  const originalName = await name.inputValue();
+  await name.fill("");
+  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect(page.locator(".site-error[role=alert]")).toBeFocused();
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .include(".site-error")
+        .withRules(["color-contrast"])
+        .analyze()
+    ).violations.map((violation) => violation.id),
+  ).toEqual([]);
+  await page.screenshot({
+    path: "test-results/phase-07-6/after/branding-validation.png",
+  });
+  await name.fill(originalName);
+
+  const response = await page.request.get(admin + preview);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  expect(response.headers()["x-frame-options"]).toBe("SAMEORIGIN");
+  expect(response.headers()["referrer-policy"]).toBe("no-referrer");
+  expect(await response.text()).toContain("Private website preview");
+  await page.goto(admin + preview);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator(".reader .mast")).toBeVisible();
+  await page.screenshot({
+    path: "test-results/phase-07-6/after/preview-full-desktop-dark.png",
+  });
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+  await page.context().clearCookies();
+  const unauthenticated = await page.request.get(admin + preview);
+  const denied = await unauthenticated.text();
+  expect(denied.includes("site-preview-banner")).toBe(false);
+  await page.goto(admin + preview);
+  await expect(page).toHaveURL(admin + "/login");
+  expect((await page.request.get(publicSite + preview)).status()).toBe(404);
+
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 900 },
+  });
+  try {
+    const reader = await context.newPage();
+    await reader.goto(publicSite);
+    const menu = reader.locator("header noscript details");
+    await menu.locator("summary").click();
+    await expect(
+      menu.getByRole("link", { name: "Latest", exact: true }),
+    ).toHaveAttribute("href", "/latest");
+  } finally {
+    await context.close();
+  }
 });

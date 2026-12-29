@@ -103,3 +103,7 @@ Public directory searches use eligible identity names, short names and public al
 ## Phase 07.5 category, topic and series reads
 
 An education category restricts the single primary snapshotted identity. Topics can cross categories through published article assignments. Each active edition has at most one series membership with a published position. Read order uses position, then publication activation time and edition ID, and public numbering closes any gap left by a draft or withdrawn member. Topic and series discovery require at least one eligible public member and a nonarchived live identity. This checkpoint adds no schema.
+
+## Phase 07.6 website configuration records
+
+Migration `0012_gifted_blacklash.sql` adds the nullable presentation extension on the existing active settings row, `editorial_website_draft` and `editorial_website_edition`. Draft scope identifies the shared website or an individual institutional key. Draft revision advances on accepted changes and publication. Editions are append-only with a unique scope/version, actor, time and validated content. Website history excludes institutional body text. The active row's website version remains independent of institutional publication.

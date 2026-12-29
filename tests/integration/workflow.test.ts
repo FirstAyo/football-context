@@ -54,6 +54,11 @@ import { getEditorialActor } from "../../src/server/editorial/policy";
 import { articleInput } from "../../src/lib/editorial/content";
 import { localDateTime } from "../../src/lib/editorial/workflow";
 import {
+  performWebsiteCommand,
+  websitePreview,
+  websiteWorkspace,
+} from "../../src/server/website";
+import {
   GET,
   POST,
 } from "../../src/app/admin/api/workflow/[...operation]/route";
@@ -957,6 +962,133 @@ test("editorial publication lifecycle and durable worker boundaries", async (t) 
       await assert.rejects(
         workflowWorkspace(headers(writer), "tasks", { status: "team" }),
       );
+    },
+  );
+  await t.test(
+    "website drafts retain live data, reject stale updates and publish independent page revisions",
+    async () => {
+      const auth = headers(owner, "/api/site");
+      const state = await websiteWorkspace(auth);
+      await assert.rejects(websiteWorkspace(headers(writer, "/api/site")));
+      await assert.rejects(
+        performWebsiteCommand(headers(writer, "/api/site"), {
+          action: "save",
+          revision: state.revision,
+          draft: state.live,
+        }),
+      );
+      const wrong = new Headers(auth);
+      wrong.set("origin", "https://public.identity.test");
+      await assert.rejects(
+        performWebsiteCommand(wrong, {
+          action: "save",
+          revision: state.revision,
+          draft: state.live,
+        }),
+      );
+      const website = {
+        ...state.live,
+        tagline: "Isolated website configuration",
+      };
+      const results = await Promise.allSettled([
+        performWebsiteCommand(auth, {
+          action: "save",
+          revision: state.revision,
+          draft: website,
+        }),
+        performWebsiteCommand(auth, {
+          action: "save",
+          revision: state.revision,
+          draft: website,
+        }),
+      ]);
+      assert.equal(
+        results.filter((result) => result.status === "fulfilled").length,
+        1,
+      );
+      const saved = await websiteWorkspace(auth);
+      assert.equal(saved.live.tagline, state.live.tagline);
+      assert.equal(saved.draft?.tagline, website.tagline);
+      assert.equal(
+        (await websitePreview(auth, saved.revision, false)).config.tagline,
+        website.tagline,
+      );
+      await assert.rejects(websitePreview(auth, saved.revision + 1, false));
+      const page = saved.pages.find((row) => row.live.key === "about")!;
+      const pending = await performWebsiteCommand(auth, {
+        action: "save-page",
+        revision: page.revision,
+        page: {
+          ...page.live,
+          body: "Original institutional text for isolated testing.",
+          enabled: true,
+        },
+      });
+      const committed = await performWebsiteCommand(auth, {
+        action: "publish",
+        revision: saved.revision,
+        live: saved.version,
+      });
+      let current = await websiteWorkspace(auth);
+      assert.equal(current.live.tagline, website.tagline);
+      assert.equal(
+        current.pages.find((row) => row.live.key === "about")?.live.enabled,
+        false,
+      );
+      await performWebsiteCommand(auth, {
+        action: "publish-page",
+        revision: pending.revision,
+        key: "about",
+      });
+      assert.equal(
+        (await websiteWorkspace(auth)).pages.find(
+          (row) => row.live.key === "about",
+        )?.live.enabled,
+        true,
+      );
+      await assert.rejects(
+        performWebsiteCommand(auth, {
+          action: "publish",
+          revision: saved.revision,
+          live: saved.version,
+        }),
+      );
+      await performWebsiteCommand(auth, {
+        action: "restore",
+        revision: committed.revision,
+        version: state.version,
+      });
+      current = await websiteWorkspace(auth);
+      assert.equal(current.draft?.tagline, state.live.tagline);
+      assert.equal(current.live.tagline, website.tagline);
+      assert.equal(
+        current.pages.find((row) => row.live.key === "about")?.live.enabled,
+        true,
+      );
+      await performWebsiteCommand(auth, {
+        action: "discard",
+        revision: current.revision,
+      });
+      const next = await websiteWorkspace(auth);
+      assert.equal(next.draft, null);
+      assert.equal(next.live.tagline, website.tagline);
+      const invalid = {
+        ...next.live,
+        presentation: { ...next.live.presentation, logo: randomUUID() },
+      };
+      const invalidDraft = await performWebsiteCommand(auth, {
+        action: "save",
+        revision: next.revision,
+        draft: invalid,
+      });
+      await assert.rejects(
+        performWebsiteCommand(auth, {
+          action: "publish",
+          revision: invalidDraft.revision,
+          live: next.version,
+        }),
+      );
+      assert.equal((await websiteWorkspace(auth)).live.presentation.logo, null);
     },
   );
 });

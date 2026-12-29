@@ -266,3 +266,7 @@ Use the populated demo at http://127.0.0.1:3001 to review Leagues, Competitions,
 ## Phase 07.5 learning review
 
 The populated demo serves the Knowledge Centre at http://127.0.0.1:3001/knowledge, topics at http://127.0.0.1:3001/topics and article series at http://127.0.0.1:3001/series. The [implementation report](docs/PHASE_07_5_REPORT.md) maps the four category routes, aliases, editorial controls and local verification.
+
+### Website customization
+
+Open [Website settings](http://localhost:3000/admin/site) as an authorized owner. Save a draft, switch between saved and live previews, and review and publish the exact draft from Changes. Institutional pages use separate publication actions. [Phase 07.6 report](docs/PHASE_07_6_REPORT.md)

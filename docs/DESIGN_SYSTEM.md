@@ -61,3 +61,7 @@ Football directories use compact marks or monograms, a concise header and 3/2/1-
 ## Phase 07.5 learning surfaces
 
 Use the shared reader tint and pitch motif for compact learning heroes. The landing prioritizes the four educational destinations, then actual guides, topics and series. Browse grids use the established responsive shell. Series rows use compact protected thumbnails and a marked reading order, with optional related content following on narrow screens. Missing eligible imagery uses the shared text or pitch treatment.
+
+## Phase 07.6 Website workspace
+
+Use the existing studio shell and separate Website module tabs. Reordering uses labeled controls that remain available with keyboard or touch. The same preview renders the saved draft or live configuration through the shared reader. Its phone view uses a real narrow viewport. The full protected preview is available when a side panel is constrained. Public presentation remains inherited unless an owner publishes a preset.

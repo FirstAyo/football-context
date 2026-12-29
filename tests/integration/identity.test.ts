@@ -92,11 +92,24 @@ test("isolated identity lifecycle, permissions and failure paths", async (t) => 
       const tables = await runtime.query<{ tablename: string }>(
         "SELECT tablename FROM pg_tables WHERE schemaname='public'",
       );
-      assert.equal(tables.rows.length, 58);
-      assert.equal(tables.rows.filter(row=>row.tablename.startsWith("football_")).length,21);
-      assert.equal(tables.rows.filter(row=>row.tablename.startsWith("staff_")).length,14);
-      assert.equal(tables.rows.filter(row=>row.tablename.startsWith("editorial_")).length,23);
-      assert.ok(tables.rows.some(row=>row.tablename==="editorial_site_settings"));
+      assert.equal(tables.rows.length, 60);
+      assert.equal(
+        tables.rows.filter((row) => row.tablename.startsWith("football_"))
+          .length,
+        21,
+      );
+      assert.equal(
+        tables.rows.filter((row) => row.tablename.startsWith("staff_")).length,
+        14,
+      );
+      assert.equal(
+        tables.rows.filter((row) => row.tablename.startsWith("editorial_"))
+          .length,
+        25,
+      );
+      assert.ok(
+        tables.rows.some((row) => row.tablename === "editorial_site_settings"),
+      );
       for (const statement of [
         "CREATE TABLE public.forbidden_table (id integer)",
         "SELECT rolpassword FROM pg_authid",
@@ -104,6 +117,8 @@ test("isolated identity lifecycle, permissions and failure paths", async (t) => 
         "DELETE FROM staff_audit",
         "UPDATE staff_role SET name='changed' WHERE id='owner'",
         "UPDATE staff_role_permission SET role_id='writer' WHERE role_id='owner'",
+        "UPDATE editorial_website_edition SET data='{}'",
+        "DELETE FROM editorial_website_edition",
       ])
         await assert.rejects(runtime.query(statement));
       const rows = await runtime.query(
@@ -615,15 +630,13 @@ test("isolated identity lifecycle, permissions and failure paths", async (t) => 
       assert(!JSON.stringify(first).includes(mfaSecret));
       const second = await loadWorkspace(headers(jar), "staff", { page: 2 });
       assert.equal(second.staff.length, 0);
-      await db
-        .insert(schema.user)
-        .values(
-          Array.from({ length: 25 }, (_, i) => ({
-            id: randomUUID(),
-            email: `pagination-${i}@identity.test`,
-            name: `Pagination fixture ${String(i).padStart(2, "0")}`,
-          })),
-        );
+      await db.insert(schema.user).values(
+        Array.from({ length: 25 }, (_, i) => ({
+          id: randomUUID(),
+          email: `pagination-${i}@identity.test`,
+          name: `Pagination fixture ${String(i).padStart(2, "0")}`,
+        })),
+      );
       const pages = await loadWorkspace(headers(jar), "staff", {
         q: "pagination-",
         page: 2,
@@ -741,7 +754,15 @@ test("isolated identity lifecycle, permissions and failure paths", async (t) => 
       const other = await signIn(email);
       assert.equal(other.status, 200);
       await manageAccount(headers(jar), { action: "revoke-others" });
-    assert.equal((await db.select().from(schema.verification).where(eq(schema.verification.value, ownerId))).length, 0);
+      assert.equal(
+        (
+          await db
+            .select()
+            .from(schema.verification)
+            .where(eq(schema.verification.value, ownerId))
+        ).length,
+        0,
+      );
       assert.equal(
         (
           await db
@@ -783,4 +804,3 @@ test("isolated identity lifecycle, permissions and failure paths", async (t) => 
   // Provisioning context must remain false outside controlled transactions.
   assert.equal(provisioning.getStore(), undefined);
 });
-

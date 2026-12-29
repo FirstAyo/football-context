@@ -271,7 +271,7 @@ try {
   await go(author);
   await capture("author-390", true);
   const withoutImage = await go("/category/football-history-records").then(() =>
-    page.locator("article h2 a").first().getAttribute("href"),
+    page.locator('main a[href^="/articles/"]').first().getAttribute("href"),
   );
   await go(withoutImage);
   await expect(page.locator(".reading-cover")).toHaveCount(0);

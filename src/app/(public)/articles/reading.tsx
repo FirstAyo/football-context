@@ -383,6 +383,7 @@ export function ArticleLayout({
   topics,
   related,
   metadata,
+  relatedLayout,
 }: {
   item: Story;
   variant: Variant;
@@ -392,6 +393,7 @@ export function ArticleLayout({
   topics: { name: string; slug: string }[];
   related: Story[];
   metadata: ReactNode;
+  relatedLayout?: "inherit" | "list";
 }) {
   const outline = readingOutline(body.headings);
   const rail =
@@ -488,7 +490,10 @@ export function ArticleLayout({
                 ? "Related reading"
                 : "Related stories"}
           </h2>
-          <Stories items={bottom} mode="reading" />
+          <Stories
+            items={bottom}
+            mode={relatedLayout === "list" ? "compact" : "reading"}
+          />
         </section>
       )}
     </>

@@ -1,53 +1,79 @@
 import { z } from "zod";
-import { and, eq } from "drizzle-orm";
-import { settingsSchema } from "@/lib/publication";
+import { websiteCommand } from "@/lib/website";
 import { adminRequest, readBody, safeError } from "@/server/identity/http";
-import { requireMutation } from "@/server/identity/guards";
-import { audit } from "@/server/identity/schema";
-import { publicationSettings as settings } from "@/server/editorial/schema";
-import { editorialDb } from "@/server/editorial/db";
+import { requireStaff } from "@/server/identity/guards";
+import { EditorialError } from "@/server/editorial/policy";
+import { performWebsiteCommand } from "@/server/website";
+import { websiteReferences } from "@/server/website-targets";
 
+const headers = {
+  "Cache-Control": "no-store",
+  "X-Robots-Tag": "noindex, nofollow",
+};
 export async function POST(request: Request) {
   try {
     await adminRequest(request);
-    const actor = await requireMutation(request.headers, "owners.manage");
-    const { version, config } = z
-      .object({
-        version: z.number().int().nonnegative(),
-        config: settingsSchema,
-      })
-      .strict()
-      .parse(await readBody(request, 320000));
-    const saved = await editorialDb.transaction(async (tx) => {
-      const values = { version: version + 1, config, updatedAt: new Date() };
-      const rows =
-        version === 0
-          ? await tx
-              .insert(settings)
-              .values({ ...values, key: "public" })
-              .onConflictDoNothing()
-              .returning({ version: settings.version })
-          : await tx
-              .update(settings)
-              .set(values)
-              .where(
-                and(eq(settings.key, "public"), eq(settings.version, version)),
-              )
-              .returning({ version: settings.version });
-      if (!rows.length) return false;
-      await tx
-        .insert(audit)
-        .values({
-          id: crypto.randomUUID(),
-          actorId: actor.user.id,
-          event: "site.updated",
-          metadata: { version: values.version },
-        });
-      return true;
+    const input = websiteCommand.parse(await readBody(request, 120_000));
+    return Response.json(await performWebsiteCommand(request.headers, input), {
+      headers,
     });
+  } catch (error) {
+    if (error instanceof EditorialError)
+      return Response.json(
+        { error: error.message, code: error.code },
+        { status: error.status, headers },
+      );
+    if (error instanceof z.ZodError)
+      return Response.json(
+        {
+          error: "Review the invalid website fields.",
+          issues: error.issues
+            .slice(0, 10)
+            .map((item) => item.path.join(".") + ": " + item.message),
+        },
+        { status: 400, headers },
+      );
+    return safeError(error);
+  }
+}
+export async function GET(request: Request) {
+  try {
+    await adminRequest(request, 60);
+    await requireStaff(request.headers, "owners.manage");
+    const params = new URL(request.url).searchParams;
+    const kind = z
+      .enum([
+        "article",
+        "guide",
+        "topic",
+        "series",
+        "team",
+        "competition",
+        "asset",
+      ])
+      .parse(params.get("kind"));
+    const q = z
+      .string()
+      .trim()
+      .max(100)
+      .parse(params.get("q") ?? "");
+    const page = z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100)
+      .parse(params.get("page") ?? 1);
+    const ids = z.array(z.uuid()).max(60).parse(params.getAll("id"));
+    const rows = await websiteReferences(
+      kind,
+      ids.length ? { ids } : { q, page },
+    );
     return Response.json(
-      { ok: saved },
-      { status: saved ? 200 : 409, headers: { "Cache-Control": "no-store" } },
+      {
+        items: ids.length ? rows : rows.slice(0, 20),
+        more: !ids.length && rows.length > 20,
+      },
+      { headers },
     );
   } catch (error) {
     return safeError(error);
