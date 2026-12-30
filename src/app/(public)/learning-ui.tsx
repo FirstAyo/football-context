@@ -24,15 +24,14 @@ export function learningMetadata(
   description: string,
   path: string,
   query: Partial<LearningQuery> = {},
+  eligible = false,
 ) {
-  return {
-    ...discoveryMetadata(
+  return discoveryMetadata(
       query.page && query.page > 1 ? title + " · Page " + query.page : title,
       description,
       learningUrl(path, query),
-    ),
-    robots: { index: false, follow: false },
-  };
+      eligible,
+  );
 }
 
 export function LearningHeader({

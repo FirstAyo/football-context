@@ -12,7 +12,7 @@ import { safeLink } from "@/lib/editorial/content";
 import { collectionPath } from "@/lib/editorial/knowledge";
 import type { renderPublishedDocument } from "@/server/editorial/render";
 import type { readingFixture, readingSeries } from "@/server/editorial/reading";
-import { displayDate, Photo, Stories, type Story } from "../stories";
+import { displayDate, Photo, ResponsiveSources, Stories, type Story } from "../stories";
 import { Share } from "../actions";
 import { ReadingEnhancements } from "./enhancements";
 import "./reading.css";
@@ -136,7 +136,8 @@ function ArticleCover({ item }: { item: Story }) {
   return (
     <figure className="reading-cover">
       <picture className={portrait ? "reading-portrait" : undefined}>
-        {!portrait && image.width > 512 && (
+        <ResponsiveSources id={image.id} variants={image.variants} sizes="(max-width: 824px) calc(100vw - 32px), 760px" />
+        {!image.variants?.length && !portrait && image.width > 512 && (
           <source
             media="(max-width: 520px)"
             srcSet={media + "/thumb.webp 1x, " + media + "/display.webp 2x"}

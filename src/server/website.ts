@@ -2,9 +2,8 @@ import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { defaults, settingsSchema } from "@/lib/publication";
 import {
-  initialPresentation,
+  storedPresentation,
   institutionSchema,
-  websitePresentation,
   websiteSchema,
   type WebsiteCommand,
   type Website,
@@ -37,9 +36,7 @@ async function readLive(tx: EditorialDb) {
     : defaults(getSiteConfig(process.env).name);
   const website = {
     ...base,
-    presentation: row?.presentation
-      ? websitePresentation.parse(row.presentation)
-      : initialPresentation(),
+    presentation: storedPresentation(row?.presentation, row?.search),
   };
   return { pages, website, version: row?.version ?? 0 };
 }
@@ -77,7 +74,7 @@ export async function websiteWorkspace(headers: Headers, page = 1) {
         const p = item.presentation;
         add(
           "asset",
-          [p.logo, p.favicon].filter((id): id is string => Boolean(id)),
+          [p.logo, p.favicon, p.search?.socialImage].filter((id): id is string => Boolean(id)),
         );
         add("team", p.highlights.teams);
         add("competition", p.highlights.competitions);
@@ -318,10 +315,12 @@ async function storeLive(
   config: ReturnType<typeof settingsSchema.parse>,
   presentation: Website["presentation"],
 ) {
+  const { search, ...compatiblePresentation } = presentation;
   const values = {
     version,
     config: settingsSchema.parse(config),
-    presentation,
+    presentation: compatiblePresentation,
+    search: search ?? null,
     updatedAt: new Date(),
   };
   await tx

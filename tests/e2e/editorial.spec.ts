@@ -285,6 +285,22 @@ test("editorial writing, recovery, conflicts, previews, media and accessible the
   await page.getByLabel("Photographer / credit").fill("Browser test fixture");
   await page.getByRole("button", { name: "Save image metadata" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("link", { name: "Image delivery", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Image delivery" })).toBeVisible();
+  await expect(page.getByText("Private delivery only", { exact: true })).toBeVisible();
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByText(/480 × 300 · AVIF/)).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 18000 });
+  const assetId = new URL(page.url()).pathname.split("/").at(-1);
+  expect(assetId).toMatch(/^[a-f0-9-]{36}$/);
+  const guessed = await context.request.get(
+    process.env.TEST_BASE_URL + "/media/" + assetId + "/v1-480.avif",
+    { headers: { "If-None-Match": "*" } },
+  );
+  expect(guessed.status()).toBe(404);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.screenshot({ path: "test-results/phase-07-7/after/media-derivatives.png" });
   for (const [width, height, label] of [
     [1440, 1000, "desktop"],
     [390, 844, "mobile"],
@@ -329,6 +345,14 @@ test("editorial writing, recovery, conflicts, previews, media and accessible the
           path: `test-results/phase04-editor-${label}-${theme}.png`,
           fullPage: true,
         });
+      if (label !== "narrow" && theme === "light") {
+        await page.getByText("SEO & social preview", { exact: true }).click();
+        await expect(page.getByText("Canonical path for this revision")).toBeVisible();
+        await page.screenshot({
+          path: "test-results/phase-07-7/after/article-seo-" + label + ".png",
+          fullPage: true,
+        });
+      }
     }
   }
   expect(external).toEqual([]);

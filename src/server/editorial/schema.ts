@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { user } from "../identity/schema";
+import type { Rendition } from "../../lib/image-variants";
 import type {
   ArticleInput,
   EditorialDocument,
@@ -68,6 +69,18 @@ export const mediaAsset = pgTable(
     check("editorial_media_bytes_check", sql`${t.bytes} >= 0`),
   ],
 );
+
+export const mediaVariants = pgTable("editorial_media_variants", {
+  assetId: uuid("asset_id").primaryKey().references(() => mediaAsset.id, { onDelete: "cascade" }),
+  state: text("state").notNull().default("queued"),
+  attempts: integer("attempts").notNull().default(0),
+  items: jsonb("items").$type<Rendition[]>().notNull().default([]),
+  updatedAt: time("updated_at").notNull().defaultNow(),
+}, (t) => [
+  index("editorial_media_variants_queue_idx").on(t.state, t.updatedAt),
+  check("editorial_media_variants_state_check", sql`${t.state} IN ('queued','ready','failed')`),
+  check("editorial_media_variants_attempts_check", sql`${t.attempts} BETWEEN 0 AND 3`),
+]);
 
 // Shared attributes, separate typed concepts: categories, tags, topics and series
 // have distinct routes/permissions and constrained relationship kinds.
@@ -325,6 +338,7 @@ export const publicationSettings = pgTable("editorial_site_settings", {
   version: integer("version").notNull(),
   config: jsonb("config").notNull(),
   presentation: jsonb("presentation"),
+  search: jsonb("search"),
   updatedAt: time("updated_at").notNull().defaultNow(),
 });
 

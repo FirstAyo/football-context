@@ -726,20 +726,6 @@ export async function saveArticle(
   const parsed = articleInput.parse(input);
   const rendered = renderDocument(parsed.body);
   parsed.body = rendered.body;
-  if (parsed.canonicalOverride) {
-    const url = new URL(parsed.canonicalOverride, identityConfig().origin);
-    if (
-      url.origin !== identityConfig().origin ||
-      !/^\/articles\/[a-z0-9-]+$/.test(url.pathname) ||
-      url.search ||
-      url.hash
-    )
-      throw new EditorialError(
-        400,
-        "canonical",
-        "Canonical overrides must use an article path on the configured public origin",
-      );
-  }
   if (id) z.uuid().parse(id);
   z.uuid().parse(mutationId);
   const mutationHash = createHash("sha256")
@@ -795,6 +781,9 @@ export async function saveArticle(
     const previous = existing
       ? articleInput.parse(await articleSnapshot(tx, existing))
       : undefined;
+    if (parsed.canonicalOverride && (parsed.canonicalOverride !== previous?.canonicalOverride ||
+      parsed.canonicalReason !== previous?.canonicalReason))
+      throw new EditorialError(400, "canonical", "The published canonical is derived from the article slug.");
     // Older clients do not express an intent to remove football relationships.
     if (
       previous &&

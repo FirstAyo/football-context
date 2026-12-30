@@ -20,6 +20,7 @@ import {
   type ReaderSettings,
 } from "@/server/publication-settings";
 import { websiteReferences } from "@/server/website-targets";
+import { searchDeployment } from "@/lib/search-policy";
 import {
   BrowseNav,
   Crumbs,
@@ -58,9 +59,14 @@ function directoryQuery(raw: PublicQuery) {
     page: queryPage(raw.page),
   };
 }
-export function directoryMetadata(key: DirectoryKey, raw: PublicQuery) {
+export async function directoryMetadata(key: DirectoryKey, raw: PublicQuery) {
   const state = directoryQuery(raw);
   const { title, description } = directoryNames[key];
+  const eligible = searchDeployment().enabled && !state.q && (
+    await browseEntities(key === "teams" ? "team" : "competition", {
+      page: state.page, leagues: key === "leagues",
+    })
+  ).items.length > 0;
   return discoveryMetadata(
     state.page > 1 ? title + " · Page " + state.page : title,
     description,
@@ -73,6 +79,7 @@ export function directoryMetadata(key: DirectoryKey, raw: PublicQuery) {
           ? { format: state.format }
           : {}),
     }),
+    eligible,
   );
 }
 

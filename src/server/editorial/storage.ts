@@ -8,6 +8,7 @@ import {
   HeadObjectCommand,
 } from "@aws-sdk/client-s3";
 import { z } from "zod";
+import { avifWidths, webpWidths, renditionName, type Rendition } from "@/lib/image-variants";
 const integer = (
   value: string | undefined,
   fallback: number,
@@ -117,6 +118,29 @@ export async function removeImages(id: string) {
         Key: storageKey(id, variant),
       }),
     );
+  for (const format of ["webp", "avif"] as const)
+    for (const width of format === "webp" ? webpWidths : avifWidths)
+      await storageClient().send(new DeleteObjectCommand({
+        Bucket: mediaConfig().bucket,
+        Key: variantKey(id, { format, width }),
+      }));
+}
+const variantKey = (id: string, variant: Pick<Rendition, "format" | "width">) =>
+  `media/${z.uuid().parse(id)}/${renditionName(variant)}`;
+
+export async function putVariant(id: string, variant: Rendition, body: Uint8Array) {
+  await storageClient().send(new PutObjectCommand({
+    Bucket: mediaConfig().bucket, Key: variantKey(id, variant), Body: body,
+    ContentType: "image/" + variant.format, CacheControl: "private, no-store",
+  }));
+}
+
+export async function getVariant(id: string, variant: Rendition) {
+  const result = await storageClient().send(new GetObjectCommand({
+    Bucket: mediaConfig().bucket, Key: variantKey(id, variant),
+  }));
+  if (!result.Body || result.ContentLength !== variant.bytes) throw new Error("Variant unavailable");
+  return result.Body.transformToByteArray();
 }
 export const checkStorage = () =>
   storageClient().send(new HeadBucketCommand({ Bucket: mediaConfig().bucket }));

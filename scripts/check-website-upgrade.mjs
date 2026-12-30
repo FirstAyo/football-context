@@ -24,6 +24,7 @@ const admin = new pg.Pool({
   password: process.env.POSTGRES_BOOTSTRAP_PASSWORD,
 });
 const migrator = process.env.MIGRATION_USER;
+const phase77 = process.argv.includes("--phase-077");
 let client;
 try {
   await admin.query(
@@ -37,12 +38,12 @@ try {
   const journal = JSON.parse(
     readFileSync("drizzle/meta/_journal.json", "utf8"),
   );
-  journal.entries = journal.entries.filter((entry) => entry.idx <= 11);
+  const legacyEntries = journal.entries.filter((entry) => entry.idx <= 11);
   writeFileSync(
     path.join(baseline, "meta", "_journal.json"),
-    JSON.stringify(journal),
+    JSON.stringify({ ...journal, entries: legacyEntries }),
   );
-  for (const entry of journal.entries)
+  for (const entry of legacyEntries)
     copyFileSync(
       "drizzle/" + entry.tag + ".sql",
       path.join(baseline, entry.tag + ".sql"),
@@ -74,6 +75,23 @@ try {
     "insert into editorial_site_settings(key,version,config) values ('public',7,$1)",
     [JSON.stringify(config)],
   );
+  if (phase77) {
+    const compatible = journal.entries.find((entry) => entry.idx === 12);
+    assert.ok(compatible);
+    copyFileSync("drizzle/" + compatible.tag + ".sql", path.join(baseline, compatible.tag + ".sql"));
+    writeFileSync(path.join(baseline, "meta", "_journal.json"),
+      JSON.stringify({ ...journal, entries: [...legacyEntries, compatible] }));
+    await migrate(drizzle(client), { migrationsFolder: baseline });
+    const prior = await client.query("select version,config,presentation from editorial_site_settings where key='public'");
+    await migrate(drizzle(client), { migrationsFolder: "drizzle" });
+    const upgraded = await client.query("select version,config,presentation from editorial_site_settings where key='public'");
+    assert.deepEqual(upgraded.rows, prior.rows);
+    const optional = await client.query("select search from editorial_site_settings where key='public'");
+    assert.equal(optional.rows[0].search, null);
+    const manifest = await client.query("select count(*)::int as total from editorial_media_variants");
+    assert.equal(manifest.rows[0].total, 0);
+    console.log("PASS: Phase 07.6 live config matched after upgrade; search defaults inherit and no variants were queued.");
+  }
   await migrate(drizzle(client), { migrationsFolder: "drizzle" });
   await migrate(drizzle(client), { migrationsFolder: "drizzle" });
   const {

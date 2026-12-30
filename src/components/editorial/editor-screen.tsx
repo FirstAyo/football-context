@@ -659,9 +659,10 @@ export function EditorScreen({
                     />
                   </Field>
                   <p className="canonical-intent">
-                    Intended canonical URL:{" "}
-                    <code>{publicOrigin + "/articles/" + form.slug}</code>
+                    Canonical path for this revision{" "}
+                    <code>{publicOrigin + "/articles/" + encodeURIComponent(form.slug)}</code>
                   </p>
+                  <p>These fields accompany the saved article revision. Changes appear publicly after that revision is published.</p>
                   {(
                     [
                       ["seoTitle", "Meta title", 240],
@@ -684,6 +685,7 @@ export function EditorScreen({
                     </Field>
                   ))}
                   <div className="search-result-preview">
+                    <p>Illustrative search preview · {form.seoTitle ? "Title override" : "Article title"}</p>
                     <small>
                       {publicOrigin}/articles/{form.slug}
                     </small>
@@ -698,10 +700,10 @@ export function EditorScreen({
                   </div>
                   <div className="social-result-preview">
                     <strong>
-                      {form.socialTitle || form.title || "Social sharing title"}
+                      {form.socialTitle || form.seoTitle || form.title || "Social sharing title"}
                     </strong>
                     <p>
-                      {form.socialDescription ||
+                      {form.socialDescription || form.seoDescription ||
                         form.excerpt ||
                         "Your description appears here."}
                     </p>
@@ -713,61 +715,30 @@ export function EditorScreen({
                   >
                     Choose social image
                   </button>
-                  {form.socialImageId && (
+                  {(form.socialImageId || form.featuredImageId) && (
                     <>
                       <Image
                         unoptimized
                         src={
                           prefix +
-                          `/api/editorial/media/${form.socialImageId}/file?variant=thumb`
+                          `/api/editorial/media/${form.socialImageId || form.featuredImageId}/file?variant=thumb`
                         }
                         width={240}
                         height={140}
-                        alt="Selected social image"
+                        alt="Private social preview image"
                       />
                       <button
                         className="a-text-button"
-                        disabled={!canSeo}
+                        disabled={!canSeo || !form.socialImageId}
                         onClick={() => change("socialImageId", null)}
                       >
                         Remove social image
                       </button>
                     </>
                   )}
-                  <Field label="Controlled canonical override">
-                    <input
-                      value={form.canonicalOverride}
-                      maxLength={2048}
-                      disabled={!canSeo}
-                      onChange={(event) =>
-                        change("canonicalOverride", event.target.value)
-                      }
-                    />
-                  </Field>
-                  {form.canonicalOverride && (
-                    <Field label="Canonical override justification">
-                      <textarea
-                        value={form.canonicalReason}
-                        maxLength={500}
-                        minLength={20}
-                        disabled={!canSeo}
-                        onChange={(event) =>
-                          change("canonicalReason", event.target.value)
-                        }
-                      />
-                    </Field>
-                  )}
-                  <label className="editorial-check">
-                    <input
-                      type="checkbox"
-                      checked={form.intendedIndexing}
-                      disabled={!canSeo}
-                      onChange={(event) =>
-                        change("intendedIndexing", event.target.checked)
-                      }
-                    />{" "}
-                    Intended future indexing preference
-                  </label>
+                  <p>{form.intendedIndexing
+                    ? "This revision can be considered for indexing after publication when deployment policy allows it."
+                    : "This revision has a saved exclusion from indexing."}</p>
                   <p>
                     Drafts and previews are always private and noindex. Lengths
                     and previews are editorial guidance, not ranking guarantees.

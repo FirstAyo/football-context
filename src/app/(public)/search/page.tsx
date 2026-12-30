@@ -4,30 +4,32 @@ import { checkRateLimit } from "@/server/identity/rate-limit";
 import { publishedContent } from "@/server/editorial/published";
 import { hubDirectory } from "@/server/football/published";
 import { Reader, Stories } from "../stories";
+import { pageMetadata } from "@/server/search-metadata";
 
-export const metadata = {
-  title: "Search",
-  robots: { index: false, follow: false },
-};
 type Params = { q?: string; type?: string; page?: string };
+const querySchema = (params: Params): {
+  term: string; type: "articles" | "team" | "competition"; page: number;
+} => {
+  const { q = "", type = "articles", page: raw = "1" } = params;
+  if (typeof q !== "string" || q.length > 80 || /[\p{Cc}]/u.test(q) ||
+    typeof raw !== "string" || !/^[1-9]\d{0,3}$/.test(raw) || Number(raw) > 100 ||
+    (type !== "articles" && type !== "team" && type !== "competition")) notFound();
+  return { term: q.trim(), type, page: Number(raw) };
+};
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Params> }) {
+  const { term, type, page } = querySchema(await searchParams);
+  const query = new URLSearchParams();
+  if (term) query.set("q", term);
+  if (type !== "articles") query.set("type", type);
+  if (page > 1) query.set("page", String(page));
+  return pageMetadata("Search", undefined, "/search" + (query.size ? "?" + query : ""), false);
+}
 export default async function Search({
   searchParams,
 }: {
   searchParams: Promise<Params>;
 }) {
-  const { q = "", type = "articles", page: raw = "1" } = await searchParams;
-  if (
-    typeof q !== "string" ||
-    q.length > 80 ||
-    q.includes("\0") ||
-    typeof raw !== "string" ||
-    !/^[1-9]\d{0,3}$/.test(raw) ||
-    Number(raw) > 100 ||
-    (type !== "articles" && type !== "team" && type !== "competition")
-  )
-    notFound();
-  const term = q.trim();
-  const page = Number(raw);
+  const { term, type, page } = querySchema(await searchParams);
   const allowed =
     term.length >= 2 &&
     (await checkRateLimit(await headers(), "public-search", 60, 60));

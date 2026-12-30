@@ -23,6 +23,12 @@ test("reader discovery after workflow and football fixtures", async ({
     paths[kind] = href;
   }
   expect((await request.get("/sitemap.xml")).status()).toBe(200);
+  const metadata = await request.get(story);
+  expect(metadata.headers()["x-robots-tag"]).toContain("noindex");
+  const raw = await metadata.text();
+  expect(raw.split("</head>", 1)[0]).toMatch(/rel="canonical" href="https:\/\/public\.identity\.test\/articles\//);
+  expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /");
+  expect((await request.get("/_next/image?url=%2Fmedia%2Fitem%2Fdisplay.webp&w=640&q=75")).status()).toBe(404);
   const rss = await request.get("/rss.xml");
   expect(await rss.text()).toContain(story);
   expect((await request.get("/media/invalid/display.webp")).status()).toBe(404);

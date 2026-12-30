@@ -46,6 +46,7 @@ import {
   topicsLink,
 } from "./learning-ui";
 import { Reader } from "./stories";
+import { searchDeployment } from "@/lib/search-policy";
 
 const knowledgeTitle = "Knowledge Centre";
 const knowledgeIntro =
@@ -89,6 +90,8 @@ export async function knowledgeMetadata() {
     presentation.knowledge?.title ?? knowledgeTitle,
     presentation.knowledge?.intro ?? knowledgeIntro,
     knowledgeLink.href,
+    {},
+    searchDeployment().enabled && (await educationCategories()).length > 0,
   );
 }
 export function KnowledgeLanding() {
@@ -277,6 +280,7 @@ export async function knowledgeCategoryMetadata(
     item.seoDescription || item.description,
     item.href,
     { q, topic: selected?.slug, sort, page },
+    true,
   );
 }
 
@@ -409,7 +413,8 @@ export async function collectionDirectoryMetadata(
 ) {
   const { title, intro, link } = collectionInfo[kind];
   const { q, page } = learningQuery(raw);
-  return learningMetadata(title, intro, link.href, { q, page });
+  const eligible = searchDeployment().enabled && (await learningCollections(kind, { page })).items.length > 0;
+  return learningMetadata(title, intro, link.href, { q, page }, eligible);
 }
 
 export async function CollectionDirectory({
@@ -480,6 +485,7 @@ export async function collectionDetailMetadata(
     item.seoDescription || identityDescription(item),
     collectionPath(kind, item.slug),
     kind === "series" ? { page } : { q, category: selected?.key, sort, page },
+    true,
   );
 }
 

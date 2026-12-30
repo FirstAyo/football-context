@@ -18,6 +18,19 @@ import {
   websiteReferences,
 } from "@/server/website-targets";
 import type { SiteLink } from "@/lib/website";
+import { responsiveSources, type Rendition } from "@/lib/image-variants";
+
+export function ResponsiveSources({ id, variants, sizes }: {
+  id: string;
+  variants?: Rendition[];
+  sizes: string;
+}) {
+  const { avif, webp } = responsiveSources(id, variants);
+  return <>
+    {avif && <source type="image/avif" srcSet={avif} sizes={sizes} />}
+    {webp && <source type="image/webp" srcSet={webp} sizes={sizes} />}
+  </>;
+}
 import { educationCategories } from "@/server/editorial/knowledge";
 import { Masthead, type Destination, type Group } from "./theme";
 import "@fontsource/space-grotesk/latin-700.css";
@@ -349,20 +362,24 @@ export function Photo({
   priority = false,
   eager = false,
   thumbnail = false,
+  sizes = "(max-width: 700px) calc(100vw - 32px), (max-width: 1350px) 33vw, 420px",
 }: {
   item: Pick<Story, "featuredImageId" | "featuredAlt"> & {
     category: Pick<Story["category"], "name">;
-    media: Pick<Story["media"][number], "id" | "alt" | "credit" | "license">[];
+    media: (Pick<Story["media"][number], "id" | "alt" | "credit" | "license"> & { variants?: Rendition[] })[];
   };
   priority?: boolean;
   eager?: boolean;
   thumbnail?: boolean;
+  sizes?: string;
 }) {
   const image = item.media.find((a) => a.id === item.featuredImageId);
   return (
     <div className="photo">
       {image ? (
         <>
+          <picture>
+            <ResponsiveSources id={image.id} variants={image.variants} sizes={sizes} />
           <Image
             unoptimized
             fill
@@ -375,6 +392,7 @@ export function Photo({
             }
             alt={item.featuredAlt || image.alt}
           />
+          </picture>
           {image.credit && !/unsplash/i.test(image.license) && (
             <small>{image.credit}</small>
           )}
@@ -417,6 +435,11 @@ function Card({
         priority={lead}
         eager={rail}
         thumbnail={mode === "reading"}
+        sizes={lead
+          ? "(max-width: 880px) calc(100vw - 32px), (max-width: 1350px) 65vw, 850px"
+          : ["compact", "latest", "rail", "reading", "split"].includes(mode)
+            ? "(max-width: 700px) 104px, (max-width: 1350px) 30vw, 420px"
+            : undefined}
       />
       <div className="tile-copy">
         <div className="kicker">

@@ -28,6 +28,7 @@ import {
   uploadMedia,
   updateMedia,
   mediaAction,
+  retryRenditions,
   deliverMedia,
   folderAction,
 } from "@/server/editorial/media";
@@ -198,6 +199,10 @@ export async function POST(request: Request, context: Context) {
         .strict()
         .parse(body);
       return json(await updateMedia(request.headers, input.id, input.data));
+    }
+    if (route[0] === "media-variants" && route.length === 1) {
+      const input = z.object({ id: z.uuid(), expected: z.iso.datetime().nullable() }).strict().parse(body);
+      return json(await retryRenditions(request.headers, input.id, input.expected));
     }
     if (route[0] === "media-actions" && route.length === 1) {
       const input = z

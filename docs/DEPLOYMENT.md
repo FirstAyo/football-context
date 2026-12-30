@@ -114,3 +114,10 @@ The production dedicated admin-origin routing, secure host-only session, noindex
 
 ## Phase 07 local upgrade
 Build app and identity-tools with the tools profile, run identity-tools npm run db:migrate, then refresh the app. Preserve the database and object store. Never run setup-browser against normal data. See PHASE_07_REPORT.md for verification status.
+
+
+## Phase 07.7 optional indexing and image rollout
+
+Local and demo require an unset or empty `PUBLIC_INDEXING_ORIGIN`. For a separately approved launch, set `DEPLOYMENT_ENV=production`, `ADMIN_ROUTING_MODE=host` and `PUBLIC_INDEXING_ORIGIN` to the exact configured nonlocal `PUBLIC_ORIGIN` with trusted HTTPS and a dedicated administrative origin. Check the actual public HTTP and robots signals before sitemap submission. The isolated test simulation switches exist only for the fixed separated test origins.
+
+Deploy additive migrations before starting the new app and worker. Rehearse the bounded image CLI on isolated storage. Its default mode scans without writing. Only add `--apply` to enqueue eligible normalized assets, then resume using the printed cursor. Existing storage and volume names stay in place. Prior builds can read the migrated data while older administrative writes and workers stay stopped. See the [rollout and rollback evidence](PHASE_07_7_REPORT.md).

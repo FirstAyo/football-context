@@ -1,8 +1,9 @@
 import "server-only";
-import { and, eq, isNull, lte, desc, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lte, desc, sql } from "drizzle-orm";
 import { editorialDb as db } from "./db";
 import { workflow, publication, deliveryEvent } from "./workflow-schema";
-import { article } from "./schema";
+import { article, mediaVariants } from "./schema";
+import { canonicalPage, articlePath } from "@/lib/search-policy";
 import { getSiteConfig } from "../../lib/site-config";
 import { z } from "zod";
 import { fixtureVisible, visibleFootball } from "../football/visibility";
@@ -164,17 +165,23 @@ export async function publishedContent(
 export async function publicArticleRows(
   rows: { document: PublishedDocument; publishedAt: Date; modifiedAt: Date }[],
 ) {
-  const visible = await visibleFootball(
-    rows.map((row) => row.document.football),
-  );
+  const ids = [...new Set(rows.flatMap(({ document }) => document.media.map(({id}) => id)))];
+  const [visible, manifests] = await Promise.all([
+    visibleFootball(rows.map((row) => row.document.football)),
+    ids.length ? db.select().from(mediaVariants).where(and(
+      eq(mediaVariants.state, "ready"), inArray(mediaVariants.assetId, ids),
+    )) : [],
+  ]);
+  const variants = new Map(manifests.map((row) => [row.assetId, row.items]));
   return rows.map((row, index) => ({
     ...row.document,
     football: visible[index],
-    url: getSiteConfig(process.env).origin + "/articles/" + row.document.slug,
+    url: canonicalPage(articlePath(row.document.slug)),
     publishedAt: row.publishedAt.toISOString(),
     modifiedAt: row.modifiedAt.toISOString(),
     media: row.document.media.map((image) => ({
       ...image,
+      variants: variants.get(image.id),
       url:
         getSiteConfig(process.env).origin + `/media/${image.id}/display.webp`,
     })),
@@ -251,22 +258,26 @@ export async function deliveryChanges(
     .limit(limit);
 }
 
-export async function sitemapArticles() {
+const sitemapEligible = () => and(
+  isNull(article.archivedAt), isNull(article.deletedAt), lte(publication.publishedAt, new Date()),
+  sql`${publication.document}->'seo'->'index' = 'true'::jsonb`,
+);
+export async function sitemapArticles(limit = 1000, offset = 0) {
   return db
-    .select({ slug: sql<string>`${publication.document}->>'slug'` })
+    .select({ slug: sql<string>`${publication.document}->>'slug'`, modifiedAt: publication.modifiedAt })
     .from(workflow)
     .innerJoin(article, eq(article.id, workflow.articleId))
     .innerJoin(publication, eq(publication.id, workflow.publishedId))
-    .where(
-      and(
-        isNull(article.archivedAt),
-        isNull(article.deletedAt),
-        lte(publication.publishedAt, new Date()),
-        sql`${publication.document}->'seo'->'index' = 'true'::jsonb`,
-      ),
-    )
+    .where(sitemapEligible())
     .orderBy(desc(publication.publishedAt), desc(publication.id))
-    .limit(49990);
+    .limit(limit).offset(offset);
+}
+
+export async function sitemapArticleCount() {
+  const [result] = await db.select({ total: sql<number>`count(*)::int` })
+    .from(workflow).innerJoin(article, eq(article.id, workflow.articleId))
+    .innerJoin(publication, eq(publication.id, workflow.publishedId)).where(sitemapEligible());
+  return result?.total ?? 0;
 }
 
 export async function publicCategories() {

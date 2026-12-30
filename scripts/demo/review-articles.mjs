@@ -326,7 +326,8 @@ try {
     assert(!(await page.content()).includes(slug));
   }
   const thumb = await page
-    .locator(".reading-cover picture source")
+    .locator('.reading-cover picture source[type="image/webp"], .reading-cover picture source:not([type])')
+    .first()
     .getAttribute("srcset");
   const thumbPath = thumb.split(" ", 1)[0];
   const image = await page.request.get(thumbPath);

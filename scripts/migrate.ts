@@ -130,6 +130,10 @@ try {
             await client.query(
               `GRANT SELECT,UPDATE(article_id,pending_article_id,pending_version,pending_by,version,updated_at) ON football_primary TO ${worker}`,
             );
+          if (tablename === "editorial_media_variants")
+            await client.query(
+              `GRANT SELECT,UPDATE ON TABLE editorial_media_variants TO ${worker}`,
+            );
         }
         await client.query(
           `GRANT SELECT(id,suspended,email_verified,two_factor_enabled) ON staff_user TO ${worker}`,

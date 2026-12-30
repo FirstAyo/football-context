@@ -4,6 +4,7 @@ import { test, after } from "node:test";
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import pg from "pg";
+import sharp from "sharp";
 import { eq } from "drizzle-orm";
 import { getPool } from "../../src/server/database";
 import { getAuth } from "../../src/server/identity/auth";
@@ -53,6 +54,11 @@ import {
 import { getEditorialActor } from "../../src/server/editorial/policy";
 import { articleInput } from "../../src/lib/editorial/content";
 import { localDateTime } from "../../src/lib/editorial/workflow";
+import { uploadMedia, updateMedia } from "../../src/server/editorial/media";
+import { runImageCycle } from "../../src/server/editorial/variants";
+import { publicVariantResponse } from "../../src/server/editorial/public-media";
+import { sitemapParts, sitemapXml } from "../../src/server/search-inventory";
+import { serializeSchema } from "../../src/server/search-schema";
 import {
   performWebsiteCommand,
   websitePreview,
@@ -230,6 +236,15 @@ test("editorial publication lifecycle and durable worker boundaries", async (t) 
       const [edition] = await publishedContent({ id: directId });
       assert.equal(edition.title, "Owner direct publication");
       assert.ok((await (await rss()).text()).includes(edition.url));
+      assert.equal(sitemapParts(3, 2), 2);
+      const inventory = sitemapXml([{ path: "/latest?a=1&b=2" }, { path: "/latest?a=1&b=2" }]);
+      assert.equal((inventory.match(/<loc>/g) ?? []).length, 1);
+      assert(inventory.includes("a=1&amp;b=2"));
+      const hostile = "</script>" + String.fromCharCode(0x2028);
+      const encoded = serializeSchema({ value: hostile });
+      assert(!encoded.includes("</script>"));
+      assert(!encoded.includes(String.fromCharCode(0x2028)));
+      assert.deepEqual(JSON.parse(encoded), { value: hostile });
       assert.equal(
         (await sitemapArticles()).some((row) => row.slug === edition.slug),
         edition.seo.index,
@@ -269,6 +284,46 @@ test("editorial publication lifecycle and durable worker boundaries", async (t) 
       );
     },
   );
+  await t.test("responsive conditional requests recheck current published references", async () => {
+    const original = await sharp({ create: {
+      width: 800, height: 500, channels: 3, background: "#345852",
+    } }).png().toBuffer();
+    const { id } = await uploadMedia(headers(owner), original, "variant-test.png");
+    await updateMedia(headers(owner), id, {
+      name: "Variant test", alt: "Plain green test image", caption: "", credit: "Test fixture",
+      sourceUrl: "", license: "Synthetic test", rights: "Created for local checks", folderId: null,
+    });
+    assert.equal(await runImageCycle(id), "ready");
+    async function edition(title: string) {
+      const saved = await saveArticle(headers(owner), null, articleInput.parse({
+        title, slug: title.toLowerCase().replaceAll(" ", "-"), categoryId, body: readyBody,
+        authors: [{ id: authorId, contribution: "Written by" }], featuredImageId: id,
+      }), null);
+      await act(owner, saved.id, "publish");
+      return saved.id;
+    }
+    const url = "https://public.identity.test/media/" + id + "/v1-480.avif";
+    const deliver = (etag?: string, method = "GET", variant = "v1-480.avif") =>
+      publicVariantResponse(new Request(url, { method, headers: etag ? { "If-None-Match": etag } : {} }), id, variant);
+    assert.equal((await deliver("*")).status, 404);
+    const first = await edition("Variant reference first");
+    const second = await edition("Variant reference second");
+    const response = await deliver();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "image/avif");
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    const etag = response.headers.get("etag");
+    assert.ok(etag);
+    const head = await deliver(undefined, "HEAD");
+    assert.equal(head.status, 200);
+    assert.equal((await head.arrayBuffer()).byteLength, 0);
+    assert.equal((await deliver(etag)).status, 304);
+    assert.equal((await deliver("*", "GET", "v1-481.avif")).status, 404);
+    await act(owner, first, "unpublish");
+    assert.equal((await deliver(etag)).status, 304);
+    await act(owner, second, "unpublish");
+    assert.equal((await deliver(etag)).status, 404);
+  });
   await t.test(
     "autosaving working content cannot alter the published edition",
     async () => {

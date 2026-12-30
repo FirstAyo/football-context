@@ -251,11 +251,11 @@
   background: var(--navy);
   color: #f1f5f9;
 }
-.reader .entity-hero > img {
+.reader .entity-hero > picture > img {
   object-fit: cover;
   z-index: -2;
 }
-.reader .entity-hero:has(> img)::after {
+.reader .entity-hero:has(> picture)::after {
   position: absolute;
   content: "";
   inset: 0;

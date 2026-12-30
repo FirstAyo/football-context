@@ -107,3 +107,10 @@ An education category restricts the single primary snapshotted identity. Topics 
 ## Phase 07.6 website configuration records
 
 Migration `0012_gifted_blacklash.sql` adds the nullable presentation extension on the existing active settings row, `editorial_website_draft` and `editorial_website_edition`. Draft scope identifies the shared website or an individual institutional key. Draft revision advances on accepted changes and publication. Editions are append-only with a unique scope/version, actor, time and validated content. Website history excludes institutional body text. The active row's website version remains independent of institutional publication.
+
+
+## Phase 07.7 image delivery and Website search defaults
+
+`editorial_media_variants` has at most one finite rendition manifest per media asset, with queued, ready or failed status, attempts and update date. Each ready item records a known width, format, real dimensions, encoded byte size and digest. The rendition never grants media authorization. Asset identity, retained original and credit remain in the existing media records.
+
+The optional `editorial_site_settings.search` projection stores approved Website search defaults after exact review and publish. Edition and draft payloads carry the optional defaults. Existing presentation JSON retains its compatible shape, and article SEO remains revision-owned.

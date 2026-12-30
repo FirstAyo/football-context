@@ -89,6 +89,8 @@ test("writer navigation and direct routes deny administrative team and audit acc
     await page.goto(admin + "/" + screen);
     await expect(page).toHaveURL(admin + "/access-denied");
   }
+  await page.goto(admin + "/site/diagnostics");
+  await expect(page).toHaveURL(admin + "/access-denied");
   expect(
     (
       await context.request.post(admin + "/api/account", {
@@ -476,6 +478,15 @@ test("site owner reviews, previews and publishes the exact saved website revisio
   await expect(
     page.getByText("Draft revision " + layouts.revision, { exact: false }),
   ).toBeVisible();
+  await page.goto(path + "?module=search");
+  await expect(page.getByRole("heading", { name: "Deployment indexing disabled" })).toBeVisible();
+  await page.getByLabel("Site title suffix").fill("Review edition");
+  const seo = await next(() =>
+    page.getByRole("button", { name: "Save draft", exact: true }).click(),
+  );
+  await expect(page.getByText("Draft revision " + seo.revision, { exact: false })).toBeVisible();
+  await page.screenshot({ path: "test-results/phase-07-7/after/indexing-settings.png" });
+  expect((await (await page.request.get(publicSite + "/latest")).text()).includes("Review edition")).toBe(false);
   for (const panel of [
     "branding",
     "navigation",
@@ -514,6 +525,10 @@ test("site owner reviews, previews and publishes the exact saved website revisio
   );
   const latest = await page.request.get(publicSite + "/latest");
   expect((await latest.text()).includes("stories compact-group")).toBe(true);
+  expect(await latest.text()).toContain("Review edition");
+  await page.goto(path + "/diagnostics");
+  await expect(page.getByRole("heading", { name: "SEO and discoverability" })).toBeVisible();
+  await page.screenshot({ path: "test-results/phase-07-7/after/seo-overview.png" });
 });
 
 test("website forms reflow in dark mode and preview requires an active private session", async ({

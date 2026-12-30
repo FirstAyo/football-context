@@ -15,7 +15,7 @@ import { cache } from "react";
 import { directorySize } from "../../lib/football/discovery";
 import type { HubKind } from "../../lib/football/contracts";
 import { editorialDb as db } from "../editorial/db";
-import { article, mediaAsset } from "../editorial/schema";
+import { article, mediaAsset, mediaVariants } from "../editorial/schema";
 import {
   publication,
   workflow,
@@ -245,6 +245,7 @@ export const discoveryHub = cache(async (kind: HubKind, slug: string) => {
       coverCredit: cover.credit,
       coverCaption: cover.caption,
       coverAlt: cover.alt,
+      coverVariants: mediaVariants.items,
     })
     .from(hubSlug)
     .innerJoin(hub, eq(hub.id, hubSlug.hubId))
@@ -271,6 +272,7 @@ export const discoveryHub = cache(async (kind: HubKind, slug: string) => {
         isNull(cover.archivedAt),
       ),
     )
+    .leftJoin(mediaVariants, and(eq(mediaVariants.assetId, cover.id), eq(mediaVariants.state, "ready")))
     .where(and(eq(hubSlug.kind, kind), eq(hubSlug.slug, slug), publicHub(hub)))
     .limit(1);
   if (!row) return null;

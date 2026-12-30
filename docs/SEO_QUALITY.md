@@ -99,3 +99,10 @@ The category/topic/series views use CollectionPage and breadcrumb data with conf
 ## Phase 07.6 website preview and eligibility
 
 The administrative preview and its derivatives require a valid authorized studio session on every request. Preview pages use noindex, no-store and no-referrer. The admin shell and public canonical article contract stay separate. Public settings, metadata and discovery use active config only. Links and assets still require current eligible published destinations. Local indexing rules are unchanged.
+
+
+## Phase 07.7 implemented search contract
+
+Runtime robots directives are independent of ordinary staff settings. Development and demo advertise no sitemap in robots.txt, disallow all crawling and emit noindex. Launch requires the verified public HTTPS origin and explicit opt-in described in DEPLOYMENT. Eligible canonicals come from the configured origin and the active published projection. Search and filtered variants remain excluded during launch. The local sitemap and RSS endpoints support QA of the published inventory. Article JSON-LD, metadata and social images come from active editions and currently eligible images.
+
+SEO diagnostics report a bounded link and content model with advisory findings. Use rendered HTML, HTTP and XML smoke checks alongside those findings. Browser lab measurements do not provide field data or indexing results. See [Phase 07.7 evidence and limitations](PHASE_07_7_REPORT.md).

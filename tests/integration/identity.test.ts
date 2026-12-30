@@ -92,7 +92,7 @@ test("isolated identity lifecycle, permissions and failure paths", async (t) => 
       const tables = await runtime.query<{ tablename: string }>(
         "SELECT tablename FROM pg_tables WHERE schemaname='public'",
       );
-      assert.equal(tables.rows.length, 60);
+      assert.equal(tables.rows.length, 61);
       assert.equal(
         tables.rows.filter((row) => row.tablename.startsWith("football_"))
           .length,
@@ -105,7 +105,7 @@ test("isolated identity lifecycle, permissions and failure paths", async (t) => 
       assert.equal(
         tables.rows.filter((row) => row.tablename.startsWith("editorial_"))
           .length,
-        25,
+        26,
       );
       assert.ok(
         tables.rows.some((row) => row.tablename === "editorial_site_settings"),

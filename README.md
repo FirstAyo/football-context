@@ -270,3 +270,10 @@ The populated demo serves the Knowledge Centre at http://127.0.0.1:3001/knowledg
 ### Website customization
 
 Open [Website settings](http://localhost:3000/admin/site) as an authorized owner. Save a draft, switch between saved and live previews, and review and publish the exact draft from Changes. Institutional pages use separate publication actions. [Phase 07.6 report](docs/PHASE_07_6_REPORT.md)
+
+
+## Local search and responsive-image review
+
+The main and demo environments always disallow indexing. Use `/robots.txt`, `/sitemap.xml` and `/rss.xml` for local QA. The authenticated Website area exposes Search settings and owner diagnostics. Article SEO saves with the article draft. Image delivery appears in the Media Library. Canonical article links remain under `/articles/[slug]`.
+
+The image backfill defaults to a bounded dry run. Keep each environment's Compose project and env file paired with its existing database and storage volumes. Commands, indexability rules, measurements and screenshots are in the [Phase 07.7 report](docs/PHASE_07_7_REPORT.md).

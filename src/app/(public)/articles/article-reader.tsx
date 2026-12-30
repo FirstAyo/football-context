@@ -1,5 +1,8 @@
 import { cache } from "react";
 import type { Metadata } from "next";
+import { defaultSocialAsset, pageMetadata, socialAsset } from "@/server/search-metadata";
+import { articleSchema, serializeSchema } from "@/server/search-schema";
+import { articlePath } from "@/lib/search-policy";
 import { notFound, permanentRedirect } from "next/navigation";
 import {
   publishedContent,
@@ -26,7 +29,7 @@ import { ArticleLayout, readingCrumbs } from "./reading";
 type Props = { params: Promise<{ slug: string }> };
 
 const read = cache(async (slug: string) => {
-  if (!slug || slug.length > 140) notFound();
+  if (slug.length > 140 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) notFound();
   const [item] = await publishedContent({ slug });
   if (item) return item;
   const redirect = await publishedRedirect(slug);
@@ -39,15 +42,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = item.seo.title || item.title;
   const description =
     item.seo.description || item.excerpt || item.subtitle || undefined;
-  const social =
-    item.media.find((asset) => asset.id === item.socialImageId) ??
-    item.media.find((asset) => asset.id === item.featuredImageId);
+  const [override, cover] = await Promise.all([
+    item.socialImageId ? socialAsset(item.socialImageId) : undefined,
+    item.featuredImageId ? socialAsset(item.featuredImageId) : undefined,
+  ]);
+  const social = override ?? cover ?? await defaultSocialAsset();
   const socialTitle = item.seo.socialTitle || title;
   const socialDescription = item.seo.socialDescription || description;
   return {
-    title,
-    description,
-    alternates: { canonical: item.url },
+    ...pageMetadata(title, description, articlePath(item.slug), item.seo.index),
     openGraph: {
       type: "article",
       title: socialTitle,
@@ -65,6 +68,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             width: social.width,
             height: social.height,
             alt: social.alt,
+            type: social.type,
           },
         ],
       }),
@@ -103,58 +107,17 @@ export async function ArticleReader({
     website ?? loadSettings(),
     variant === "guide" ? activeArticleTopics(item.collections) : [],
   ]);
-  const { config, presentation } = site;
+  const { presentation } = site;
   const related = await relatedReading(
     item,
     series?.lessons.map((lesson) => lesson.slug) ?? [],
     now,
   );
   const body = renderPublishedDocument(item.body, item.media);
-  const cover = item.media.find((asset) => asset.id === item.featuredImageId);
-  const schema = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": ["football-news", "transfer-news", "injury-updates"].includes(
-          item.category.slug,
-        )
-          ? "NewsArticle"
-          : "Article",
-        mainEntityOfPage: item.url,
-        url: item.url,
-        headline: item.title,
-        description: item.excerpt || item.subtitle || undefined,
-        datePublished: item.publishedAt,
-        dateModified: item.modifiedAt,
-        articleSection: item.category.name,
-        publisher: {
-          "@type": "Organization",
-          name: config.name,
-          url: new URL("/", item.url).href,
-        },
-        author: item.authors.length
-          ? item.authors.map((person) => ({
-              "@type": "Person",
-              name: person.name,
-              url: new URL("/authors/" + person.slug, item.url).href,
-            }))
-          : undefined,
-        image: cover?.url,
-      },
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          ...readingCrumbs(item, variant),
-          { label: item.title, href: item.url },
-        ].map(({ label, href }, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
-          name: label,
-          item: new URL(href, item.url).href,
-        })),
-      },
-    ],
-  };
+  const schema = articleSchema(item, site, [
+    ...readingCrumbs(item, variant),
+    { label: item.title, href: item.url },
+  ], !website && item.featuredImageId ? (await socialAsset(item.featuredImageId))?.url : undefined);
   return (
     <Reader website={site} themeOverride={theme}>
       <ArticleLayout
@@ -171,7 +134,7 @@ export async function ArticleReader({
             <script
               type="application/ld+json"
               dangerouslySetInnerHTML={{
-                __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
+                __html: serializeSchema(schema),
               }}
             />
           )

@@ -19,7 +19,7 @@ import {
   type PublicQuery,
 } from "@/lib/football/discovery";
 import type { HubKind } from "@/lib/football/contracts";
-import { Reader, Feature, Stories, Pitch, type Story } from "./stories";
+import { Reader, Feature, Stories, Pitch, ResponsiveSources, type Story } from "./stories";
 import {
   BrowseNav,
   Crumbs,
@@ -69,6 +69,7 @@ export async function hubMetadata(
     title,
     view?.description || hub.seoDescription || hub.description || hub.overview,
     discoveryUrl(entityHref(hub), { section, season, page }),
+    Boolean(hub.description.trim() || hub.overview.trim()),
   );
 }
 
@@ -99,13 +100,18 @@ function HubHero({
       <header className="entity-hero" data-compact={compact}>
         {!compact &&
           (hub.coverId ? (
+            <picture>
+              <ResponsiveSources id={hub.coverId} variants={hub.coverVariants ?? undefined}
+                sizes="(max-width: 1350px) calc(100vw - 48px), 1280px" />
             <Image
               alt={hub.coverAlt ?? ""}
               src={"/media/" + hub.coverId + "/display.webp"}
               unoptimized
               fill
               fetchPriority="high"
+              loading="eager"
             />
+            </picture>
           ) : (
             <Pitch />
           ))}

@@ -1,0 +1,1 @@
+ALTER TABLE "editorial_site_settings" ADD COLUMN "search" jsonb;

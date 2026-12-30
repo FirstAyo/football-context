@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
-import { getSiteConfig } from "@/lib/site-config";
+import { pageMetadata } from "@/server/search-metadata";
 import { initials } from "@/lib/editorial/reading";
 import "./discovery.css";
 
@@ -26,14 +26,9 @@ export function discoveryMetadata(
   title: string,
   description: string,
   path: string,
+  eligible = false,
 ): Metadata {
-  const url = getSiteConfig(process.env).origin + path;
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: { title, description, url },
-  };
+  return pageMetadata(title, description, path, eligible);
 }
 export function Crumbs({
   parent,

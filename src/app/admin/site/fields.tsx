@@ -1281,3 +1281,44 @@ export function Footer({
     </>
   );
 }
+
+export function SearchDefaults({
+  config, edit, prefix,
+}: { config: Website; edit: EditWebsite; prefix: string }) {
+  const settings = config.presentation.search ?? { titleSuffix: "", socialImage: null };
+  return (
+    <fieldset>
+      <legend>Publication metadata defaults</legend>
+      <label>
+        Site title suffix
+        <input
+          maxLength={80}
+          placeholder={config.name}
+          value={settings.titleSuffix}
+          onChange={(event) => edit((draft) => {
+            draft.presentation.search = { ...settings, titleSuffix: event.target.value };
+          })}
+        />
+      </label>
+      <label>
+        Publication description
+        <textarea
+          maxLength={300}
+          value={config.description}
+          onChange={(event) => edit((draft) => { draft.description = event.target.value; })}
+        />
+      </label>
+      <Picker
+        label="default social image"
+        kind="asset"
+        ids={settings.socialImage ? [settings.socialImage] : []}
+        prefix={prefix}
+        limit={1}
+        set={(ids) => edit((draft) => {
+          draft.presentation.search = { ...settings, socialImage: ids[0] ?? null };
+        })}
+      />
+      <p>Save these settings as part of the Website draft. The deployment indexability policy is configured separately.</p>
+    </fieldset>
+  );
+}

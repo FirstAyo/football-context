@@ -3,6 +3,9 @@ import { test, after } from "node:test";
 import { randomUUID, createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import sharp from "sharp";
+import { runImageCycle } from "../../src/server/editorial/variants";
+import { publicVariantResponse } from "../../src/server/editorial/public-media";
+import { getVariant } from "../../src/server/editorial/storage";
 import { eq, sql } from "drizzle-orm";
 import { getPool } from "../../src/server/database";
 import { getAuth } from "../../src/server/identity/auth";
@@ -18,6 +21,7 @@ import {
   article,
   collection,
   mediaAsset,
+  mediaVariants,
   articleRevision,
 } from "../../src/server/editorial/schema";
 import {
@@ -610,6 +614,24 @@ test("editorial persistence, permissions, sanitization and private object storag
       assert.equal(metadata.width, 600);
       assert(!metadata.exif);
       assert(!metadata.xmp);
+      assert.equal(await runImageCycle(imageId), "ready");
+      assert.equal(await runImageCycle(imageId), "idle");
+      const [manifest] = await db.select().from(mediaVariants).where(eq(mediaVariants.assetId, imageId));
+      assert.equal(manifest.state, "ready");
+      assert(manifest.items.some((item) => item.format === "avif"));
+      for (const variant of manifest.items) {
+        const output = await getVariant(imageId, variant);
+        assert.equal(output.length, variant.bytes);
+        const picture = await sharp(output).metadata();
+        assert.equal(picture.width, variant.width);
+        assert.equal(picture.height, variant.height);
+        assert(!picture.exif);
+        assert(variant.width <= metadata.width);
+      }
+      const get = new Request("https://public.identity.test/media/" + imageId + "/v1-320.webp", {
+        headers: { "if-none-match": "*" },
+      });
+      assert.equal((await publicVariantResponse(get, imageId, "v1-320.webp")).status, 404);
       await assert.rejects(deliverMedia(headers(), imageId, "display"));
       const other = await uploadMedia(headers(owner), bytes, "owner-image.png");
       await assert.rejects(deliverMedia(headers(writer), other.id, "display"));

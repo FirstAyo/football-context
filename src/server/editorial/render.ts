@@ -11,10 +11,12 @@ import {
 } from "../../lib/editorial/content";
 import type { PublishedDocument } from "./workflow-schema";
 import { adminPath } from "../../lib/identity-config";
+import { responsiveSources, type Rendition } from "@/lib/image-variants";
+type RenderMedia = (PublishedDocument["media"][number] & { variants?: Rendition[] })[];
 export function renderDocument(
   input: unknown,
   surface: "admin" | "public" = "admin",
-  articleMedia?: PublishedDocument["media"],
+  articleMedia?: RenderMedia,
 ) {
   const document = parseDocument(input);
   const byId = new Map(articleMedia?.map((image) => [image.id, image]));
@@ -94,7 +96,7 @@ export function renderDocument(
       h5: ["id"],
       h6: ["id"],
       a: ["href", "target", "rel", "data-article-id"],
-      img: ["src", "alt", "loading", "width", "height"],
+      img: ["src", "srcset", "sizes", "alt", "loading", "width", "height"],
       div: ["data-table-scroll", "role", "tabindex", "aria-label"],
       figure: ["data-media-id", "data-credit"],
       aside: ["data-callout", "role", "kind"],
@@ -114,6 +116,7 @@ export function renderDocument(
           attrs.src ?? "",
         )?.[1];
         const asset = id && byId.get(id);
+        const srcset = asset && responsiveSources(asset.id, asset.variants).webp;
         return {
           tagName: "img",
           attribs: asset
@@ -121,6 +124,7 @@ export function renderDocument(
                 ...attrs,
                 width: String(asset.width),
                 height: String(asset.height),
+                ...(srcset && { srcset, sizes: "(max-width: 824px) calc(100vw - 32px), 760px" }),
               }
             : attrs,
         };
@@ -146,7 +150,7 @@ export function renderDocument(
 
 export function renderPublishedDocument(
   input: EditorialDocument,
-  media: PublishedDocument["media"],
+  media: RenderMedia,
 ) {
   try {
     return renderDocument(input, "public", media);

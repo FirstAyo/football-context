@@ -9,6 +9,7 @@ export const websiteModules = [
   "directories",
   "footer",
   "pages",
+  "search",
   "changes",
 ] as const;
 export const websiteLabels = {
@@ -19,6 +20,7 @@ export const websiteLabels = {
   directories: "Directories & presentation",
   footer: "Footer",
   pages: "Institutional pages",
+  search: "Search indexing",
   changes: "Changes",
 } satisfies Record<(typeof websiteModules)[number], string>;
 export type WebsiteModule = (typeof websiteModules)[number];
@@ -165,11 +167,16 @@ export const socialLink = z
     }
   }, "Use a direct HTTPS profile URL on the selected platform");
 
+const publicationSearch = z.object({
+  titleSuffix: z.string().trim().max(80),
+  socialImage: identifier.nullable(),
+}).strict();
 export const websitePresentation = z
   .object({
     schemaVersion: z.literal(1),
     logo: identifier.nullable(),
     favicon: identifier.nullable(),
+    search: publicationSearch.optional(),
     menu: menu.nullable(),
     home: home.nullable(),
     knowledge: z
@@ -253,6 +260,10 @@ export const initialPresentation = (): Presentation => ({
   footer: null,
   social: [],
 });
+export function storedPresentation(value: unknown, search: unknown): Presentation {
+  const presentation = value ? websitePresentation.parse(value) : initialPresentation();
+  return search ? { ...presentation, search: publicationSearch.parse(search) } : presentation;
+}
 export const initialKnowledge = (): NonNullable<Presentation["knowledge"]> => ({
   title: "Knowledge Centre",
   intro: "Understand football through guides, tactics and context.",

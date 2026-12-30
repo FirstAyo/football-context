@@ -9,7 +9,8 @@ import {
   type LearningQuery,
 } from "@/lib/editorial/knowledge";
 import { editorialDb as db } from "./db";
-import { article, collection, mediaAsset } from "./schema";
+import { article, collection, mediaAsset, mediaVariants } from "./schema";
+import type { Rendition } from "@/lib/image-variants";
 import { seedId } from "./seeds";
 import {
   publication,
@@ -196,7 +197,7 @@ export async function learningCollections(
 export type GuideImage = Pick<
   PublishedDocument["media"][number],
   "id" | "alt" | "credit" | "license"
->;
+> & { variants?: Rendition[] };
 export async function collectionCovers(ids: string[], now = new Date()) {
   if (!ids.length) return new Map<string, GuideImage>();
   const rows = await db
@@ -206,9 +207,11 @@ export async function collectionCovers(ids: string[], now = new Date()) {
       alt: mediaAsset.alt,
       credit: mediaAsset.credit,
       license: mediaAsset.license,
+      variants: mediaVariants.items,
     })
     .from(collection)
     .innerJoin(mediaAsset, eq(mediaAsset.id, collection.featuredImageId))
+    .leftJoin(mediaVariants, and(eq(mediaVariants.assetId, mediaAsset.id), eq(mediaVariants.state, "ready")))
     .where(
       and(
         inArray(collection.id, ids),
@@ -224,7 +227,7 @@ export async function collectionCovers(ids: string[], now = new Date()) {
           else false end))`,
       ),
     );
-  return new Map(rows.map(({ owner, ...media }) => [owner, media]));
+  return new Map(rows.map(({ owner, variants, ...media }) => [owner, { ...media, variants: variants ?? undefined }]));
 }
 
 export type GuideCard = Pick<
@@ -244,9 +247,10 @@ const cardFields = sql`
   ${publication.modifiedAt} as "modifiedAt",
   (select jsonb_build_object('id', image->>'id',
     'alt', coalesce(nullif(${publication.document}->>'featuredAlt', ''), image->>'alt'),
-    'credit', image->>'credit', 'license', image->>'license')
+    'credit', image->>'credit', 'license', image->>'license', 'variants', coalesce(${mediaVariants.items},'[]'::jsonb))
     from jsonb_array_elements(${publication.document}->'media') image
     join ${mediaAsset} on ${mediaAsset.id}::text=image->>'id' and ${mediaAsset.state}='ready'
+    left join ${mediaVariants} on ${mediaVariants.assetId}=${mediaAsset.id} and ${mediaVariants.state}='ready'
     where image->>'id'=${publication.document}->>'featuredImageId' limit 1) as image`;
 type CardRow = Omit<GuideCard, "publishedAt" | "modifiedAt"> & {
   publishedAt: string | Date;

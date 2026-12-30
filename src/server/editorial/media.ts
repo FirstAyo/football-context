@@ -7,6 +7,7 @@ import { editorialDb as db, type EditorialDb } from "./db";
 import { hub as footballHub } from "../football/schema";
 import {
   mediaAsset,
+  mediaVariants,
   mediaFolder,
   mediaUsage,
   article,
@@ -27,6 +28,8 @@ import {
 } from "./storage";
 import { urlField } from "../../lib/editorial/content";
 import { recordAudit } from "../identity/audit";
+import { publishedMediaEligibility } from "./published";
+import { requireMutation } from "../identity/guards";
 sharp.cache({ memory: 32, files: 0, items: 20 });
 sharp.concurrency(1);
 let processing = 0;
@@ -216,6 +219,7 @@ export async function uploadMedia(
           "uploading",
           "Upload state changed; retry safely",
         );
+      await tx.insert(mediaVariants).values({ assetId: id }).onConflictDoNothing();
       await recordAudit("media.uploaded", actor.user.id, null, tx, id);
     });
     return { id, reused: false };
@@ -299,6 +303,44 @@ export async function deliverMedia(
     throw new EditorialError(404, "missing", "Image unavailable");
   return getImage(id, variant);
 }
+
+export async function renditionDetails(headers: Headers, id: string) {
+  const { actor, asset } = await authorizedAsset(headers, id);
+  const [job] = await db.select().from(mediaVariants).where(eq(mediaVariants.assetId, id)).limit(1);
+  const eligible = asset.state === "ready" && await publishedMediaEligibility(id);
+  const uses = eligible ? (await db.execute<{ slug: string; title: string }>(sql`
+    SELECT p.document->>'slug' AS slug,p.document->>'title' AS title
+    FROM editorial_workflow w JOIN editorial_article a ON a.id=w.article_id
+    JOIN editorial_publication p ON p.id=w.published_id
+    WHERE a.archived_at IS NULL AND a.deleted_at IS NULL AND p.published_at<=now()
+      AND p.document->'media' @> jsonb_build_array(jsonb_build_object('id',${id}::text))
+    ORDER BY p.published_at DESC,p.id DESC LIMIT 20`)).rows : [];
+  return {
+    asset, job, eligible, uses,
+    canRetry: canManage(actor, asset) && asset.state === "ready" && !asset.archivedAt &&
+      (!job || job.state === "failed"),
+  };
+}
+
+export async function retryRenditions(headers: Headers, id: string, expected: string | null) {
+  await requireMutation(headers, "studio.access");
+  const { actor: initial } = await authorizedAsset(headers, id);
+  return db.transaction(async (tx) => {
+    const actor = await lockActor(tx, initial);
+    const [asset] = await tx.select().from(mediaAsset).where(eq(mediaAsset.id, id)).for("update");
+    if (!asset || asset.state !== "ready" || asset.archivedAt)
+      throw new EditorialError(404, "image", "Image unavailable");
+    if (!canManage(actor, asset)) permit(actor, "media.manage");
+    const [job] = await tx.select().from(mediaVariants).where(eq(mediaVariants.assetId, id)).for("update");
+    if ((job?.updatedAt.toISOString() ?? null) !== expected || (job && job.state !== "failed"))
+      throw new EditorialError(409, "image-processing", "The image processing state changed. Reload to review.");
+    await tx.insert(mediaVariants).values({ assetId: id }).onConflictDoUpdate({
+      target: mediaVariants.assetId, set: { state: "queued", attempts: 0, updatedAt: new Date() },
+    });
+    await recordAudit("media.variants-queued", actor.user.id, null, tx, id);
+    return { ok: true };
+  });
+}
 const editorialReferenceCount = (id: SQL) =>
   sql<number>`((SELECT count(*) FROM editorial_approval_media am WHERE am.media_id=${id})+(SELECT count(*) FROM editorial_media_usage u WHERE u.media_id=${id})+(SELECT count(*) FROM editorial_collection c WHERE c.featured_image_id=${id})+(SELECT count(*) FROM editorial_author a WHERE a.image_id=${id})+(SELECT count(*) FROM editorial_article a WHERE (a.featured_image_id=${id} OR a.social_image_id=${id}) AND NOT EXISTS(SELECT 1 FROM editorial_media_usage u WHERE u.media_id=${id} AND u.article_id=a.id)))::int`;
 const referenceCount = (id: SQL) =>
@@ -359,6 +401,9 @@ export async function mediaAction(
   z.uuid().parse(id);
   await db.transaction(async (tx) => {
     const actor = await lockActor(tx, initial);
+    const imageLock = await tx.execute<{ locked: boolean }>(sql`SELECT pg_try_advisory_xact_lock(hashtextextended(${id},77001)) AS locked`);
+    if (!imageLock.rows[0]?.locked)
+      throw new EditorialError(409, "image-processing", "Image variants are processing. Try again shortly.");
     const [asset] = await tx
       .select()
       .from(mediaAsset)

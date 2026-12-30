@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { classifyRequest, BoundaryError, adminCSP } from "./server/host-policy";
 import { identityConfig } from "./lib/identity-config";
+import { searchDeployment } from "./lib/search-policy";
 
 export function proxy(request: NextRequest) {
   try {
@@ -10,6 +11,8 @@ export function proxy(request: NextRequest) {
       request.nextUrl.pathname,
       request.method,
     );
+    if (request.nextUrl.pathname === "/_next/image")
+      throw new BoundaryError(404);
     const headers = new Headers(request.headers);
     headers.delete("x-identity-surface");
     headers.delete("x-identity-path");
@@ -41,6 +44,13 @@ export function proxy(request: NextRequest) {
         "/admin" + (target.pathname === "/" ? "" : target.pathname);
       response = NextResponse.rewrite(target, { request: { headers } });
     } else response = NextResponse.next({ request: { headers } });
+    if (surface === "public") {
+      const enabled = searchDeployment().enabled;
+      if (!enabled || request.nextUrl.pathname.startsWith("/api/"))
+        response.headers.set("X-Robots-Tag", "noindex, nofollow");
+      else if (request.nextUrl.pathname === "/search")
+        response.headers.set("X-Robots-Tag", "noindex, follow");
+    }
     if (surface === "admin") {
       response.headers.set("Content-Security-Policy", policy);
       if (sitePreview) {

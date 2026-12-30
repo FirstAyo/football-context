@@ -365,6 +365,7 @@ export function MediaBrowser({
                 <span>{asset.usage} retained references</span>
               </button>
               <div className="media-card-bottom">
+                {!onSelect && <a href={prefix + "/media/" + asset.id}>Image delivery</a>}
                 <Status good={asset.state === "ready" && !asset.archivedAt}>
                   {asset.state !== "ready"
                     ? asset.state

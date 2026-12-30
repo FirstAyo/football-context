@@ -130,3 +130,9 @@ Server Components share the reader shell and call the bounded learning projectio
 ## Phase 07.6 website workspace
 
 The administrative Website module uses the existing studio shell and `owners.manage`. Its API writes a versioned draft and requires the exact draft and reviewed live versions to publish. Public server reads retain one request-memoized active settings projection. The shared reader also supports explicit settings injection on the guarded administrative preview route with no shared cache. An exact same-origin frame exception applies to that preview route. The guarded preview derivative endpoint still checks current public media eligibility. Individual institutional pages have separate draft and publication actions. See the [Phase 07.6 report](PHASE_07_6_REPORT.md).
+
+## Phase 07.7 search and raster delivery
+
+Public route metadata, article graphs, XML feeds and diagnostics share canonical URL and published-data services. Indexability depends on runtime deployment configuration and route eligibility. The robots endpoint checks the classified host on each request. Website defaults follow exact-revision review, and the live search projection is independently nullable for additive compatibility.
+
+Ready responsive images are indexed by the protected asset ID and a finite versioned width and format. The worker pre-encodes from normalized storage, and every delivery request rechecks live eligibility. The older WebP derivatives remain useful when the optional variants are absent. The generic optimizer stays disabled. [Phase 07.7 implementation and operational evidence](PHASE_07_7_REPORT.md)

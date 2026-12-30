@@ -32,6 +32,7 @@ import {
   Homepage,
   Knowledge,
   Navigation,
+  SearchDefaults,
 } from "./fields";
 type Workspace = Awaited<ReturnType<typeof websiteWorkspace>>;
 const modules = {
@@ -41,6 +42,7 @@ const modules = {
   knowledge: Knowledge,
   directories: Directories,
   footer: Footer,
+  search: SearchDefaults,
 };
 const subscribeHydration = () => () => {};
 const hydrated = () => true;
@@ -67,6 +69,12 @@ function summarize(config: Website, labels: Record<string, string>) {
     { label: "Site name", value: config.name },
     { label: "Tagline", value: config.tagline },
     { label: "Publication description", value: config.description },
+    {
+      label: "Search metadata defaults",
+      value: p.search
+        ? [p.search.titleSuffix || "Publication name", p.search.socialImage ? named(p.search.socialImage) : "No default image"].join(" · ")
+        : "Publication name · No default image",
+    },
     {
       label: "Palette and assets",
       value: [
@@ -170,11 +178,13 @@ export function SiteEditor({
   selected,
   prefix,
   page,
+  searchPolicy,
 }: {
   initial: Workspace;
   selected: WebsiteModule;
   prefix: string;
   page: number;
+  searchPolicy: { origin: string; enabled: boolean };
 }) {
   const router = useRouter();
   const ready = useSyncExternalStore(
@@ -385,6 +395,14 @@ export function SiteEditor({
         <div className="site-form">
           {Editor && (
             <fieldset disabled={busy} className="site-fields">
+              {selected === "search" && (
+                <section className="site-search-policy">
+                  <h2>{searchPolicy.enabled ? "Deployment indexing enabled" : "Deployment indexing disabled"}</h2>
+                  <p>Public origin · <code>{searchPolicy.origin}</code></p>
+                  <p>{searchPolicy.enabled ? "Crawling is permitted on the public host." : "Robots disallows crawling and pages carry noindex."}</p>
+                  <a href={prefix + "/site/diagnostics"}>Open local SEO diagnostics</a>
+                </section>
+              )}
               <Editor config={config} edit={edit} prefix={prefix} />
             </fieldset>
           )}

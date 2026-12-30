@@ -143,6 +143,8 @@ export async function websiteIssues(
   }
   if (p.logo) add("asset", [p.logo], "Site logo");
   if (p.favicon) add("asset", [p.favicon], "Favicon", "square");
+  if (p.search?.socialImage)
+    add("asset", [p.search.socialImage], "Default social image");
   for (const menu of p.menu ?? [])
     if (menu.enabled) {
       link(menu.target, "Header: " + menu.label);

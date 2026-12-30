@@ -3,6 +3,8 @@ import { publishedContent } from "@/server/editorial/published";
 import { Avatar } from "./articles/reading";
 import { Reader, Stories, PageHead, Learning } from "./stories";
 import { loadSettings } from "@/server/publication-settings";
+import { pageMetadata } from "@/server/search-metadata";
+import { cache } from "react";
 
 const destinations = new Map([
   ["match-analysis", "match-analysis"],
@@ -11,6 +13,25 @@ const destinations = new Map([
   ["football-explained", "football-explained"],
 ]);
 type Kind = "category" | "authors" | "series" | "topic";
+const archiveItems = cache((kind: Kind, slug: string, page: number, knowledge: boolean) =>
+  publishedContent({ archive: knowledge ? undefined : { kind, slug }, learning: knowledge, page }));
+function archiveNumber(raw: unknown, slug: string) {
+  if (typeof raw !== "string" || !/^[1-9]\d{0,3}$/.test(raw) || Number(raw) > 1000 || slug.length > 140)
+    notFound();
+  return Number(raw);
+}
+export async function archiveMetadata(kind: Kind, slug: string, raw: unknown = "1", title?: string) {
+  const page = archiveNumber(raw, slug);
+  const target = kind === "category" && destinations.get(slug);
+  const path = (target ? "/" + target : "/" + kind + "/" + encodeURIComponent(slug)) +
+    (page === 1 ? "" : "?page=" + page);
+  const [item] = await archiveItems(kind, slug, page, false);
+  if (!item && (!title || page > 1)) notFound();
+  const person = kind === "authors" ? item?.authors.find((author) => author.slug === slug) : undefined;
+  const name = title || person?.name || item?.category.name || slug;
+  return pageMetadata(page === 1 ? name : name + " · Page " + page,
+    person?.biography || undefined, path, Boolean(item));
+}
 export async function Archive({
   kind,
   slug,
@@ -39,7 +60,7 @@ export async function Archive({
   if (kind === "category" && !title && route)
     permanentRedirect("/" + route + (page > 1 ? "?page=" + page : ""));
   const archive = knowledge ? undefined : { kind, slug };
-  const items = await publishedContent({ archive, learning: knowledge, page });
+  const items = await archiveItems(kind, slug, page, knowledge);
   const first = items[0];
   if (!first && (!title || page > 1)) notFound();
   const heading =

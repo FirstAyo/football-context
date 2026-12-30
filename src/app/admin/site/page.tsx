@@ -4,6 +4,7 @@ import { AdminShell } from "@/components/admin/shell";
 import { editorialPageContext } from "@/server/editorial/pages";
 import { websiteWorkspace } from "@/server/website";
 import { websiteModules } from "@/lib/website";
+import { searchDeployment } from "@/lib/search-policy";
 import { SiteEditor } from "./editor";
 import "./site.css";
 
@@ -34,6 +35,7 @@ export default async function Page({
         selected={selected}
         prefix={config.adminPrefix}
         page={page}
+        searchPolicy={searchDeployment()}
       />
     </AdminShell>
   );

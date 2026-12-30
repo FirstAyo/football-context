@@ -1,5 +1,9 @@
-import { Archive } from "../archive";
-export const metadata = { title: "Injuries" };
+import { Archive, archiveMetadata } from "../archive";
+export async function generateMetadata({ searchParams }: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  return archiveMetadata("category", "injury-updates", (await searchParams).page, "Injuries");
+}
 export default function Page({
   searchParams,
 }: {
@@ -9,7 +13,7 @@ export default function Page({
     <Archive
       kind="category"
       slug="injury-updates"
-      title={metadata.title}
+      title="Injuries"
       query={searchParams}
     />
   );

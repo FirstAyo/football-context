@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   });
   return {
     metadataBase: new URL(getSiteConfig(process.env).origin),
-    title: { default: config.name, template: "%s | " + config.name },
+    title: { default: config.name, template: "%s | " + (presentation.search?.titleSuffix || config.name) },
     description: config.description,
     ...(favicon?.scope === "square"
       ? { icons: { icon: { url: favicon.href, type: "image/webp" } } }

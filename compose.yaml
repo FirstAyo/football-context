@@ -5,6 +5,7 @@ x-identity-environment: &identity-environment
   PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:3000}
   ADMIN_ORIGIN: ${ADMIN_ORIGIN:-http://localhost:3000}
   DEPLOYMENT_ENV: ${DEPLOYMENT_ENV:-local}
+  PUBLIC_INDEXING_ORIGIN: ${PUBLIC_INDEXING_ORIGIN:-}
   ADMIN_ROUTING_MODE: ${ADMIN_ROUTING_MODE:-path}
   TRUSTED_PROXY_TOKEN: ${TRUSTED_PROXY_TOKEN:?Initialize identity environment}
   BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Initialize identity environment}

@@ -4,6 +4,49 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.site-image-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.site-image-details h2 {
+  margin-top: 1rem;
+  font-size: 1.15rem;
+}
+.site-image-details h2:first-child {
+  margin-top: 0;
+}
+.site-image-details img {
+  border-radius: 8px;
+}
+.site-diagnostic-counts p {
+  border: 1px solid var(--s-border);
+  border-radius: 8px;
+  background: var(--s-surface);
+  padding: 0.65rem 0.85rem;
+  margin: 0;
+}
+.site-diagnostic-counts strong {
+  display: block;
+  font-size: 1.3rem;
+}
+.site-diagnostics > p {
+  max-width: 76ch;
+}
+.site-diagnostic-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.site-diagnostic-filter label {
+  flex: 0 1 24rem;
+  margin: 0;
+}
+.site-diagnostic-filter button {
+  min-height: 43px;
+}
 .site-title {
   display: flex;
   align-items: start;

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { writeFileSync, unlinkSync } from "node:fs";
 import { setTimeout as pause } from "node:timers/promises";
 import { runPublicationCycle, heartbeat } from "../src/server/editorial/worker";
+import { runImageCycle } from "../src/server/editorial/variants";
 import { getPool } from "../src/server/database";
 import { z } from "zod";
 const interval = z.coerce
@@ -35,6 +36,8 @@ try {
         console.log(
           JSON.stringify({ event: "publication-cycle", workerId, ...result }),
         );
+      else if (!stopping && !process.argv.includes("--once"))
+        await runImageCycle();
     } catch {
       console.error(
         JSON.stringify({

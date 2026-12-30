@@ -28,6 +28,7 @@ import {
   discoveryMetadata,
 } from "../discovery-ui";
 import { Filters } from "./filters";
+import { searchDeployment } from "@/lib/search-policy";
 
 const pageSize = 6;
 const intro = "Pre-match previews and post-match breakdowns.";
@@ -42,13 +43,16 @@ function stateFor(raw: PublicQuery) {
     date: queryText(raw.date, 10),
   };
 }
-export function analysisMetadata(raw: PublicQuery, type: AnalysisType) {
+export async function analysisMetadata(raw: PublicQuery, type: AnalysisType) {
   const page = queryPage(raw.page);
   const filters = stateFor(raw);
   return discoveryMetadata(
     heading(type) + (page > 1 ? " · Page " + page : ""),
     intro,
     discoveryUrl(analysisPath(type), { ...filters, page }),
+    searchDeployment().enabled && (await publishedContent({
+      analysis: matchFilters.parse({ type }), page, size: pageSize,
+    })).length > 0,
   );
 }
 function options(list: { key: string; label: string }[]) {
@@ -234,7 +238,7 @@ export async function AnalysisArchive({
             />
             <div className="analysis-feature-grid">
               <div>
-                <Photo item={featured} priority />
+                <Photo item={featured} priority sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1350px) 65vw, 850px" />
                 <h3>
                   <Link href={featured.url}>{featured.title}</Link>
                 </h3>

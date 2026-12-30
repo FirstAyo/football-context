@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { loadSettings } from "@/server/publication-settings";
 import { Reader } from "./stories";
 import type { InstitutionDraft } from "@/lib/website";
+import { pageMetadata } from "@/server/search-metadata";
 async function page(key: string) {
   const { config } = await loadSettings();
   const item = config.pages.find((p) => p.enabled && p.key === key);
@@ -10,11 +11,7 @@ async function page(key: string) {
 }
 export async function institutionalMetadata(key: string) {
   const item = await page(key);
-  return {
-    title: item.label,
-    description: item.description,
-    alternates: { canonical: "/" + key },
-  };
+  return pageMetadata(item.label, item.description || undefined, "/" + key, Boolean(item.body.trim()));
 }
 export async function Institution({ name }: { name: string }) {
   const item = await page(name);
