@@ -21,6 +21,18 @@ export function ReadingEnhancements({
       link,
       id: decodeURIComponent(link.hash.slice(1)),
     }));
+    // Collapse the mobile contents before native fragment navigation calculates
+    // the scroll position. A reload renders the disclosure closed as well.
+    const closeContents = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
+          event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.currentTarget;
+      if (link instanceof HTMLAnchorElement) {
+        const disclosure = link.closest<HTMLDetailsElement>(".reading-mobile-toc");
+        if (disclosure) disclosure.open = false;
+      }
+    };
+    for (const link of links) link.addEventListener("click", closeContents);
     const tables = Array.from(
       body.querySelectorAll<HTMLElement>("[data-table-scroll]"),
     );
@@ -73,6 +85,7 @@ export function ReadingEnhancements({
     window.addEventListener("resize", resize, { passive: true });
     resize();
     return () => {
+      for (const link of links) link.removeEventListener("click", closeContents);
       observer.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", resize);

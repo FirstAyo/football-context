@@ -175,3 +175,7 @@ Null presentation inherits the existing reader configuration. The upgrade leaves
 Resolve canonicals from the configured public origin and the route's current eligible published data. Only an explicit production HTTPS origin match in host-routing mode permits indexing. Keep the independent local lock and use the separated HTTPS test profile to exercise both policy states. Follow approved article metadata from each immutable published edition. Site-wide defaults are optional Website revision fields and are projected separately on the live record for older-reader compatibility.
 
 Encode finite AVIF and WebP images once from already-normalized private display bytes. Keep the existing thumbnail and display files as fallbacks and the existing active-publication media gate on every representation. Store delivery state separately, allow safe bounded retry and backfill, and keep responses private. Retain no-store and disable Next's generic image optimizer because its output is outside the existing reference-based authorization contract. See the [Phase 07.7 report](PHASE_07_7_REPORT.md).
+
+## Phase 07.8 accessibility and acceptance
+
+Use the existing native links, headings, controls and inline Website review. Where server refresh returns a new Website version, synchronize current form values and retain the save status. Keep rendered crawl checks, object-store verification and lab measurement as local QA scripts. Approval still requires operator, accessibility and owner evidence. See the [Phase 07.8 acceptance table](PHASE_07_8_REPORT.md).

@@ -1109,8 +1109,18 @@ html:has(.reader dialog[open]) {
 }
 @media (scripting: none) {
   .reader .open-menu,
-  .reader .utility details {
+  .reader .utility details,
+  .reader .static-navigation {
     display: none;
+  }
+}
+@media (scripting: none) and (max-width: 74rem) {
+  .reader .static-navigation {
+    display: block;
+  }
+  .reader .static-navigation a {
+    display: block;
+    padding-block: 0.35em;
   }
 }
 .reader .website-logo {

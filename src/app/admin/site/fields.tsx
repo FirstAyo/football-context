@@ -16,6 +16,19 @@ import { titleCase } from "@/lib/publication";
 import { Move, Picker, reorder } from "./picker";
 
 export type EditWebsite = (change: (draft: Website) => void) => void;
+type FieldErrors = Record<string, string>;
+
+function fieldFeedback(id: string, errors: FieldErrors) {
+  return {
+    id,
+    "aria-invalid": errors[id] ? true : undefined,
+    "aria-describedby": errors[id] ? id + "-error" : undefined,
+  };
+}
+
+function FieldError({ id, errors }: { id: string; errors: FieldErrors }) {
+  return errors[id] ? <span className="site-field-error" id={id + "-error"}>{errors[id]}</span> : null;
+}
 const id = () => crypto.randomUUID();
 const getLabel = (path: string) =>
   path === "/" ? "Home" : titleCase(path.split("/").at(-1) ?? path);
@@ -126,28 +139,34 @@ export function Branding({
   config,
   edit,
   prefix,
+  fieldErrors,
 }: {
   config: Website;
   edit: EditWebsite;
   prefix: string;
+  fieldErrors: FieldErrors;
 }) {
   return (
     <>
       <fieldset>
         <legend>Site identity</legend>
         {(["name", "tagline", "description"] as const).map((key) => (
-          <label key={key}>
-            {key === "name" ? "Site name" : titleCase(key)}
-            <input
-              value={config[key]}
-              maxLength={key === "name" ? 80 : key === "tagline" ? 180 : 300}
-              onChange={(event) =>
-                edit((draft) => {
-                  draft[key] = event.target.value;
-                })
-              }
-            />
-          </label>
+          <div key={key}>
+            <label>
+              {key === "name" ? "Site name" : titleCase(key)}
+              <input
+                {...fieldFeedback("website-" + key, fieldErrors)}
+                value={config[key]}
+                maxLength={key === "name" ? 80 : key === "tagline" ? 180 : 300}
+                onChange={(event) =>
+                  edit((draft) => {
+                    draft[key] = event.target.value;
+                  })
+                }
+              />
+            </label>
+            <FieldError id={"website-" + key} errors={fieldErrors} />
+          </div>
         ))}
         {(["logo", "favicon"] as const).map((key) => (
           <section key={key}>
@@ -1283,8 +1302,8 @@ export function Footer({
 }
 
 export function SearchDefaults({
-  config, edit, prefix,
-}: { config: Website; edit: EditWebsite; prefix: string }) {
+  config, edit, prefix, fieldErrors,
+}: { config: Website; edit: EditWebsite; prefix: string; fieldErrors: FieldErrors }) {
   const settings = config.presentation.search ?? { titleSuffix: "", socialImage: null };
   return (
     <fieldset>
@@ -1292,6 +1311,7 @@ export function SearchDefaults({
       <label>
         Site title suffix
         <input
+          {...fieldFeedback("website-title-suffix", fieldErrors)}
           maxLength={80}
           placeholder={config.name}
           value={settings.titleSuffix}
@@ -1300,14 +1320,17 @@ export function SearchDefaults({
           })}
         />
       </label>
+      <FieldError id="website-title-suffix" errors={fieldErrors} />
       <label>
         Publication description
         <textarea
+          {...fieldFeedback("website-description", fieldErrors)}
           maxLength={300}
           value={config.description}
           onChange={(event) => edit((draft) => { draft.description = event.target.value; })}
         />
       </label>
+      <FieldError id="website-description" errors={fieldErrors} />
       <Picker
         label="default social image"
         kind="asset"

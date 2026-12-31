@@ -531,6 +531,69 @@ test("site owner reviews, previews and publishes the exact saved website revisio
   await page.screenshot({ path: "test-results/phase-07-7/after/seo-overview.png" });
 });
 
+test("Website validation links focus the field and saved feedback survives the revision refresh", async ({ page, browserName }) => {
+  test.setTimeout(120000);
+  const baseline = process.env.PHASE_078_CAPTURE === "before";
+  await enroll(page, fixtures()[baseline ? "site-review-owner" : "site-accessibility-owner"], "Accessibility Fixture Owner");
+  const destination = admin + "/site?module=branding";
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(destination);
+  await page.getByRole("combobox", { name: "Appearance" }).first().selectOption("dark");
+  const name = page.getByLabel("Site name", { exact: true });
+  await name.fill("");
+  await page.getByRole("button", { name: "Save draft", exact: true }).press("Enter");
+  await expect(page.locator(".site-error")).toBeVisible();
+  const evidence = "test-results/phase-07-8/" + (baseline ? "before" : "after") + "/" +
+    (browserName === "chromium" ? "" : browserName + "-studio/");
+  if (baseline) {
+    await expect(page.locator(".site-error")).toContainText("name:");
+    await expect(name).not.toHaveAttribute("aria-invalid", "true");
+    await page.screenshot({ path: evidence + "website-error-320-dark.png" });
+    return;
+  }
+  await expect(page.locator(".site-error")).toBeFocused();
+  await page.screenshot({ path: evidence + "website-error-320-dark.png" });
+  await page.getByRole("link", { name: "Site name", exact: true }).press("Enter");
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(name).toHaveAccessibleDescription("Enter a site name of up to 80 characters.");
+  const checked = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(checked.violations).toEqual([]);
+  const updatedName = "Isolated accessibility site " + randomUUID().slice(0, 8);
+  await name.fill(updatedName);
+  await expect(name).not.toHaveAttribute("aria-invalid", "true");
+  const save = page.getByRole("button", { name: "Save draft", exact: true });
+  await expect(save).toBeEnabled();
+  const saved = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/api/site" && response.request().method() === "POST");
+  await save.press("Enter");
+  expect((await saved).status()).toBe(200);
+  await expect(page.getByText(/Draft revision \d+/)).toBeVisible();
+  const feedback = page.getByRole("status").filter({ hasText: "Website draft saved." });
+  await expect(feedback).toBeVisible();
+  await expect(feedback).toBeFocused();
+  await expect(page.getByLabel("Site name", { exact: true })).toHaveValue(updatedName);
+  await page.screenshot({ path: evidence + "website-saved-320-dark.png" });
+  await page.goto(admin + "/site?module=changes");
+  const publish = page.getByRole("button", { name: "Publish changes", exact: true });
+  await expect(publish).toBeEnabled();
+  await publish.focus();
+  await expect(publish).toBeFocused();
+  await page.screenshot({ path: evidence + "website-review-320-dark.png" });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.keyboard.press("Enter");
+  await expect(publish).toBeFocused();
+  const after = page.locator(".site-diff dd").filter({ hasText: updatedName });
+  await expect(after).toHaveText(new RegExp("^After\\s*" + updatedName + "$"));
+  const live = await page.request.get(process.env.TEST_BASE_URL!);
+  expect(await live.text()).not.toContain(updatedName);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("combobox", { name: "Appearance" }).first().selectOption("light");
+  await publish.focus();
+  await page.screenshot({ path: evidence + "website-review-1440-light.png" });
+});
+
 test("website forms reflow in dark mode and preview requires an active private session", async ({
   page,
   browser,

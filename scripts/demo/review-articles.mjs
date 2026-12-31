@@ -203,10 +203,10 @@ try {
   await capture("guide-open-toc-390");
   await anchor.click();
   assert.equal(new URL(page.url()).hash, fragment);
-  const heading = page
-    .locator(".reading-prose [id]")
-    .filter({ hasText: await anchor.innerText() })
-    .first();
+  const heading = page.locator(".reading-prose [id=" +
+    JSON.stringify(decodeURIComponent(fragment.slice(1))) + "]");
+  await expect(toc).not.toHaveAttribute("open", "");
+  await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport();
   await page.reload();
   await expect(heading).toBeInViewport();

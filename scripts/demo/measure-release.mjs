@@ -6,7 +6,9 @@ const demo = process.env.PORT === "3001";
 const origin = demo ? "http://127.0.0.1:3001" : "http://localhost:3000";
 const stage = process.env.STAGE;
 if (!["before", "after"].includes(stage)) throw new Error("Select an evidence stage");
-const output = "test-results/phase-07-7/" + stage;
+const phase = process.env.EVIDENCE_PHASE || "07.7";
+if (!["07.7", "07.8"].includes(phase)) throw new Error("Select an evidence phase");
+const output = "test-results/phase-" + phase.replace(".", "-") + "/" + stage;
 mkdirSync(output, { recursive: true });
 const relay = createServer((client) => {
   const upstream = connect(3000, "127.0.0.1");
@@ -49,7 +51,10 @@ try {
   for (const profile of profiles) {
     for (const [label, path] of Object.entries(routes)) {
       const options = { viewport: { width: profile.width, height: profile.height }, deviceScaleFactor: profile.dpr, reducedMotion: "reduce", colorScheme: "light" };
-      for (let repeat = 0; repeat < (demo ? 3 : 1); repeat++) {
+      const target = (label === "pre" && profile.name === "desktop") ||
+        (["knowledge", "competitions"].includes(label) && profile.name === "phone");
+      const coldCount = demo ? (phase === "07.8" && target ? 5 : 3) : 1;
+      for (let repeat = 0; repeat < coldCount; repeat++) {
         const context = await browser.newContext(options);
         await context.addInitScript(() => {
           const metrics = { lcp: 0, lcpElement: "", shifts: [], longTasks: [] };

@@ -98,11 +98,13 @@ export async function Directory({
   const path = "/" + name,
     teams = name === "teams",
     leagues = name === "leagues";
-  const state = directoryQuery(await query);
-  const [formats, competitions] = await Promise.all([
+  const [raw, formats, competitions, site] = await Promise.all([
+    query,
     teams || leagues ? [] : directoryClasses(false),
     teams ? membershipCompetitions() : [],
+    website ?? loadSettings(),
   ]);
+  const state = directoryQuery(raw);
   const competition =
     competitions.find((item) => item.slug === state.competition)?.slug ?? "";
   const seasons = competition ? await publicSeasons(competition, true) : [];
@@ -123,7 +125,6 @@ export async function Directory({
   const href = (page: number) =>
     discoveryUrl(path, { q: state.q, format, competition, season, page });
   const filtered = Boolean(state.q || format || competition || season);
-  const site = website ?? (await loadSettings());
   const queued = teams
     ? site.presentation.highlights.teams
     : site.presentation.highlights.competitions;

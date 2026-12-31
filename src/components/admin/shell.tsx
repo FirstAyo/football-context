@@ -272,7 +272,7 @@ export function AdminShell({
                 }
               }}
             >
-              <summary aria-label="Your profile menu">
+              <summary aria-label={initials + ", Your profile menu"}>
                 <span className="a-avatar">{initials}</span>
                 <ChevronDown size={12} />
               </summary>

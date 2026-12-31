@@ -199,7 +199,9 @@ export function SiteEditor({
   const sending = useRef(false);
   const [state, setState] = useState("");
   const [error, setError] = useState("");
-  const feedback = useRef<HTMLParagraphElement>(null);
+  const [validateDraft, setValidateDraft] = useState(false);
+  const feedback = useRef<HTMLDivElement>(null);
+  const success = useRef<HTMLParagraphElement>(null);
   const [device, chooseDevice] = useState<"desktop" | "mobile">("desktop");
   const [theme, chooseTheme] = useState<"light" | "dark">("light");
   const [preview, showPreview] = useState(false);
@@ -224,6 +226,44 @@ export function SiteEditor({
     initial.pages.find((row) => row.live.key === pageKey) ?? initial.pages[0];
   const [formPage, setPage] = useState<InstitutionDraft>(
     pageRecord.draft ?? pageRecord.live,
+  );
+  const snapshot = [
+    initial.version, initial.revision, ...initial.pages.map((entry) => entry.revision),
+  ].join(":");
+  const [currentSnapshot, setCurrentSnapshot] = useState(snapshot);
+  if (snapshot !== currentSnapshot) {
+    setCurrentSnapshot(snapshot);
+    set(initial.draft ?? initial.live);
+    setPage(pageRecord.draft ?? pageRecord.live);
+    setValidateDraft(false);
+  }
+  useEffect(() => {
+    if (state && !busy) success.current?.focus();
+  }, [busy, state]);
+  const validation = validateDraft ? websiteSchema.safeParse(config) : null;
+  const fieldTargets: Record<string, { id: string; label: string; hint: string }> =
+    selected === "branding" ? {
+      name: { id: "website-name", label: "Site name", hint: "Enter a site name of up to 80 characters." },
+      tagline: { id: "website-tagline", label: "Tagline", hint: "Use up to 180 characters." },
+      description: { id: "website-description", label: "Description", hint: "Use up to 300 characters." },
+    } : selected === "search" ? {
+      "presentation.search.titleSuffix": { id: "website-title-suffix", label: "Site title suffix", hint: "Use up to 80 characters or leave this field empty to use the publication name." },
+      description: { id: "website-description", label: "Publication description", hint: "Use up to 300 characters." },
+    } : {};
+  const issues = validation && !validation.success
+    ? validation.error.issues.slice(0, 5).map((issue) => {
+        const path = issue.path.join(".");
+        const field = fieldTargets[path];
+        return {
+          path,
+          id: field?.id,
+          label: field?.label ?? websiteLabels[selected],
+          message: field?.hint ?? issue.message,
+        };
+      })
+    : [];
+  const fieldErrors = Object.fromEntries(
+    issues.flatMap(({ id, message }) => id ? [[id, message]] : []),
   );
   const dirty =
     JSON.stringify(config) !== JSON.stringify(initial.draft ?? initial.live) ||
@@ -281,12 +321,9 @@ export function SiteEditor({
   function save() {
     const parsed = websiteSchema.safeParse(config);
     if (!parsed.success) {
-      setError(
-        parsed.error.issues
-          .slice(0, 5)
-          .map((issue) => issue.path.join(".") + ": " + issue.message)
-          .join(" "),
-      );
+      setState("");
+      setError("");
+      setValidateDraft(true);
       requestAnimationFrame(() => feedback.current?.focus());
       return;
     }
@@ -380,17 +417,32 @@ export function SiteEditor({
           </a>
         ))}
       </nav>
-      {error && (
-        <p className="site-error" role="alert" tabIndex={-1} ref={feedback}>
-          {error}
-        </p>
+      {(error || issues.length > 0) && (
+        <div className="site-error" role="alert" tabIndex={-1} ref={feedback} aria-labelledby="website-error-heading">
+          <h2 id="website-error-heading">{error ? "Update failed" : "Review the Website draft"}</h2>
+          {error ? <p>{error}</p> : (
+            <ul>
+              {issues.map(({ id, label, message, path }, index) => (
+                <li key={path + ":" + index}>
+                  {id ? (
+                    <a href={"#" + id} onClick={(event) => {
+                      const field = document.getElementById(id);
+                      if (field) {
+                        event.preventDefault();
+                        field.focus();
+                      }
+                    }}>{label}</a>
+                  ) : <strong>{label}</strong>}
+                  {" — "}{message}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
-      {state && (
-        <p role="status" className="site-note">
-          <Check size={15} />
-          {state}
-        </p>
-      )}
+      <p role="status" tabIndex={-1} ref={success} className={state ? "site-note" : "site-live-status"}>
+        {state && <><Check size={15} aria-hidden="true" />{state}</>}
+      </p>
       <div className="site-columns" data-preview={preview}>
         <div className="site-form">
           {Editor && (
@@ -403,7 +455,7 @@ export function SiteEditor({
                   <a href={prefix + "/site/diagnostics"}>Open local SEO diagnostics</a>
                 </section>
               )}
-              <Editor config={config} edit={edit} prefix={prefix} />
+              <Editor config={config} edit={edit} prefix={prefix} fieldErrors={fieldErrors} />
             </fieldset>
           )}
           {selected === "pages" && (

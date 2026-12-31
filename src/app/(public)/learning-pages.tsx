@@ -138,7 +138,7 @@ export async function KnowledgeReader({
       };
     return latestLearningGuides(preferred);
   }
-  function collection(
+  async function collection(
     kind: "topic" | "series",
     block: NonNullable<typeof custom>["topics"] | undefined,
     size: number,
@@ -150,22 +150,20 @@ export async function KnowledgeReader({
       ids,
     });
   }
-  const [allCategories, topics, series, latest] = await Promise.all([
-    educationCategories(),
-    collection("topic", custom?.topics, 6),
-    collection("series", custom?.series, 3),
-    featured(),
-  ]);
-  const categories = custom
+  const categoriesResult = educationCategories().then((allCategories) => custom
     ? custom.categories.flatMap((item) => {
         const found = allCategories.find((row) => row.key === item.key);
         return item.enabled && found ? [found] : [];
       })
-    : allCategories;
-  const [seriesTiles, topicTiles, categoryCovers] = await Promise.all([
-    tiles("series", series.items.slice(0, custom?.series.limit ?? 3), true),
-    tiles("topic", topics.items.slice(0, custom?.topics.limit ?? 6)),
-    collectionCovers(categories.map(({ id }) => id)),
+    : allCategories);
+  const [categories, seriesTiles, topicTiles, categoryCovers, latest] = await Promise.all([
+    categoriesResult,
+    collection("series", custom?.series, 3).then(({ items }) =>
+      tiles("series", items.slice(0, custom?.series.limit ?? 3), true)),
+    collection("topic", custom?.topics, 6).then(({ items }) =>
+      tiles("topic", items.slice(0, custom?.topics.limit ?? 6))),
+    categoriesResult.then((rows) => collectionCovers(rows.map(({ id }) => id))),
+    featured(),
   ]);
   const blocks = {
     featured: latest.items.length > 0 && (

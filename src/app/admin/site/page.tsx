@@ -30,7 +30,7 @@ export default async function Page({
       authPath={config.authPath}
     >
       <SiteEditor
-        key={selected + ":" + model.revision + ":" + model.version}
+        key={selected}
         initial={model}
         selected={selected}
         prefix={config.adminPrefix}

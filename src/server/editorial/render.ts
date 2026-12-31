@@ -54,6 +54,11 @@ export function renderDocument(
       Boolean(articleMedia),
     ),
   );
+  const headingAttributes = ["id", "tabindex"];
+  const headingAnchor = (tagName: string, attribs: Record<string, string>) => ({
+    tagName,
+    attribs: surface === "public" && attribs.id ? { ...attribs, tabindex: "-1" } : attribs,
+  });
   const safe = sanitizeHtml(html, {
     allowedTags: [
       "p",
@@ -89,12 +94,11 @@ export function renderDocument(
       "aside",
     ],
     allowedAttributes: {
-      heading: ["id"],
-      h2: ["id"],
-      h3: ["id"],
-      h4: ["id"],
-      h5: ["id"],
-      h6: ["id"],
+      h2: headingAttributes,
+      h3: headingAttributes,
+      h4: headingAttributes,
+      h5: headingAttributes,
+      h6: headingAttributes,
       a: ["href", "target", "rel", "data-article-id"],
       img: ["src", "srcset", "sizes", "alt", "loading", "width", "height"],
       div: ["data-table-scroll", "role", "tabindex", "aria-label"],
@@ -111,6 +115,11 @@ export function renderDocument(
     },
     allowProtocolRelative: false,
     transformTags: {
+      h2: headingAnchor,
+      h3: headingAnchor,
+      h4: headingAnchor,
+      h5: headingAnchor,
+      h6: headingAnchor,
       img: (_tag, attrs) => {
         const id = /^\/media\/([0-9a-f-]+)\/display\.webp$/i.exec(
           attrs.src ?? "",

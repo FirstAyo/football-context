@@ -201,7 +201,7 @@ export function Masthead({
           </fieldset>
         </dialog>
         <noscript>
-          <details>
+          <details className="static-navigation">
             <summary>Menu</summary>
             {groups.flatMap((g) => g.children ?? [g]).map(link)}
           </details>

@@ -317,11 +317,9 @@ function AuthorSummary({ item }: { item: Story }) {
                 <p className="reading-credit">{photo.credit}</p>
               )}
             </div>
-            <a
-              href={"/authors/" + person.slug}
-              aria-label={"More from " + person.name}
-            >
-              More from this author <ArrowRight size={16} />
+              <a href={"/authors/" + person.slug}>
+                More from this author<span className="sr-only">, {person.name}</span>{" "}
+                <ArrowRight size={16} aria-hidden="true" />
             </a>
           </div>
         );

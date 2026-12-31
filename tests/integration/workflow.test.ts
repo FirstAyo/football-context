@@ -17,7 +17,7 @@ import {
 import { CookieJar, emailText, fragmentToken, totp } from "../helpers/identity";
 import { editorialDb as db } from "../../src/server/editorial/db";
 import { seedEditorial } from "../../src/server/editorial/seeds";
-import { collection, author } from "../../src/server/editorial/schema";
+import { collection, author, mediaVariants } from "../../src/server/editorial/schema";
 import {
   approval,
   publication,
@@ -56,7 +56,8 @@ import { articleInput } from "../../src/lib/editorial/content";
 import { localDateTime } from "../../src/lib/editorial/workflow";
 import { uploadMedia, updateMedia } from "../../src/server/editorial/media";
 import { runImageCycle } from "../../src/server/editorial/variants";
-import { publicVariantResponse } from "../../src/server/editorial/public-media";
+import { publicImageResponse, publicVariantResponse } from "../../src/server/editorial/public-media";
+import { getVariant, putVariant } from "../../src/server/editorial/storage";
 import { sitemapParts, sitemapXml } from "../../src/server/search-inventory";
 import { serializeSchema } from "../../src/server/search-schema";
 import {
@@ -293,7 +294,7 @@ test("editorial publication lifecycle and durable worker boundaries", async (t) 
       name: "Variant test", alt: "Plain green test image", caption: "", credit: "Test fixture",
       sourceUrl: "", license: "Synthetic test", rights: "Created for local checks", folderId: null,
     });
-    assert.equal(await runImageCycle(id), "ready");
+    assert.deepEqual((await Promise.all([runImageCycle(id), runImageCycle(id)])).sort(), ["idle", "ready"]);
     async function edition(title: string) {
       const saved = await saveArticle(headers(owner), null, articleInput.parse({
         title, slug: title.toLowerCase().replaceAll(" ", "-"), categoryId, body: readyBody,
@@ -303,8 +304,12 @@ test("editorial publication lifecycle and durable worker boundaries", async (t) 
       return saved.id;
     }
     const url = "https://public.identity.test/media/" + id + "/v1-480.avif";
-    const deliver = (etag?: string, method = "GET", variant = "v1-480.avif") =>
-      publicVariantResponse(new Request(url, { method, headers: etag ? { "If-None-Match": etag } : {} }), id, variant);
+    const deliver = (etag?: string, method = "GET", variant = "v1-480.avif", range?: string) => {
+      const conditions = new Headers();
+      if (etag) conditions.set("If-None-Match", etag);
+      if (range) conditions.set("Range", range);
+      return publicVariantResponse(new Request(url, { method, headers: conditions }), id, variant);
+    };
     assert.equal((await deliver("*")).status, 404);
     const first = await edition("Variant reference first");
     const second = await edition("Variant reference second");
@@ -314,15 +319,34 @@ test("editorial publication lifecycle and durable worker boundaries", async (t) 
     assert.equal(response.headers.get("cache-control"), "private, no-store");
     const etag = response.headers.get("etag");
     assert.ok(etag);
+    const [manifest] = await db.select().from(mediaVariants).where(eq(mediaVariants.assetId, id));
+    const entry = manifest.items.find(({ width, format }) => width === 480 && format === "avif");
+    assert.ok(entry);
+    const bytes = await getVariant(id, entry);
+    assert.equal((await response.arrayBuffer()).byteLength, entry.bytes);
+    const partial = await deliver(undefined, "GET", "v1-480.avif", "bytes=0-15");
+    assert.equal(partial.status, 200);
+    assert.equal((await partial.arrayBuffer()).byteLength, bytes.byteLength);
     const head = await deliver(undefined, "HEAD");
     assert.equal(head.status, 200);
     assert.equal((await head.arrayBuffer()).byteLength, 0);
     assert.equal((await deliver(etag)).status, 304);
     assert.equal((await deliver("*", "GET", "v1-481.avif")).status, 404);
+    await putVariant(id, entry, new Uint8Array(bytes.byteLength));
+    try {
+      const corrupt = await deliver(etag);
+      assert.equal(corrupt.status, 503);
+      assert.equal(corrupt.headers.get("cache-control"), "private, no-store");
+      assert.equal((await publicImageResponse(id, "display")).status, 200);
+    } finally {
+      await putVariant(id, entry, bytes);
+    }
     await act(owner, first, "unpublish");
     assert.equal((await deliver(etag)).status, 304);
     await act(owner, second, "unpublish");
+    assert.equal((await deliver(etag, "HEAD", "v1-480.avif", "bytes=0-15")).status, 404);
     assert.equal((await deliver(etag)).status, 404);
+    assert.equal((await publicImageResponse(id, "thumb")).status, 404);
   });
   await t.test(
     "autosaving working content cannot alter the published edition",

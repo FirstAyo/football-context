@@ -277,3 +277,5 @@ Open [Website settings](http://localhost:3000/admin/site) as an authorized owner
 The main and demo environments always disallow indexing. Use `/robots.txt`, `/sitemap.xml` and `/rss.xml` for local QA. The authenticated Website area exposes Search settings and owner diagnostics. Article SEO saves with the article draft. Image delivery appears in the Media Library. Canonical article links remain under `/articles/[slug]`.
 
 The image backfill defaults to a bounded dry run. Keep each environment's Compose project and env file paired with its existing database and storage volumes. Commands, indexability rules, measurements and screenshots are in the [Phase 07.7 report](docs/PHASE_07_7_REPORT.md).
+
+For the reader and Studio acceptance review, use the [Phase 07.8 verification report](docs/PHASE_07_8_REPORT.md), [issue register](docs/PHASE_07_8_ISSUES.md) and [owner checklist](docs/phase-07-8/OWNER_REVIEW.md). Keep main and demo read-only while reviewing public output. Use disposable separated-origin HTTPS fixtures for mutations and adverse requests.

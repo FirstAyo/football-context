@@ -62,7 +62,7 @@ function Brand({
 }) {
   const plain = demo ? name.replace(/\s*·\s*Demo$/i, "") : name;
   return (
-    <Link className="brand" href="/" aria-label={plain + " home"}>
+    <Link className="brand" href="/">
       {logo ? (
         <Image
           className="website-logo"
@@ -70,7 +70,7 @@ function Brand({
           width={210}
           height={62}
           unoptimized
-          alt=""
+          alt={plain}
         />
       ) : plain.toLowerCase() === "football context" ? (
         <span>
@@ -80,6 +80,7 @@ function Brand({
         <span>{plain}</span>
       )}
       {demo && <small>Demo</small>}
+      <span className="sr-only"> home</span>
     </Link>
   );
 }
@@ -113,8 +114,7 @@ export async function Reader({
     themeOverride ?? (pref === "light" || pref === "dark" ? pref : "system");
   const enabled = config.links.filter((l) => l.enabled);
   const search = enabled.find((l) => l.key === "search" && !l.footer);
-  const learn = await learningLinks();
-  const available = await categories();
+  const [learn, available] = await Promise.all([learningLinks(), categories()]);
   const inherited: Group[] = enabled
     .filter((l) => !l.footer && l !== search)
     .map(({ key, label }) => {

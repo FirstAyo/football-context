@@ -524,7 +524,10 @@ test("editorial persistence, permissions, sanitization and private object storag
           sourceUrl: "",
         },
       ]);
-      assert.match(rendered.html, /<h2 id="safe-anchor">Guide<\/h2>/);
+      assert.match(
+        rendered.html,
+        /<h2 id="safe-anchor" tabindex="-1">Guide<\/h2>/,
+      );
       assert.match(rendered.html, /href="#safe-anchor"/);
       assert.match(
         rendered.html,
