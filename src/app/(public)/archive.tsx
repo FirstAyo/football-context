@@ -20,11 +20,14 @@ function archiveNumber(raw: unknown, slug: string) {
     notFound();
   return Number(raw);
 }
+const paged = (path: string, page: number) =>
+  page === 1 ? path : path + "?page=" + page;
+
 export async function archiveMetadata(kind: Kind, slug: string, raw: unknown = "1", title?: string) {
   const page = archiveNumber(raw, slug);
   const target = kind === "category" && destinations.get(slug);
-  const path = (target ? "/" + target : "/" + kind + "/" + encodeURIComponent(slug)) +
-    (page === 1 ? "" : "?page=" + page);
+  const path = paged(target ? "/" + target : "/" + kind + "/" + encodeURIComponent(slug), page);
+  if (target && !title) permanentRedirect(path);
   const [item] = await archiveItems(kind, slug, page, false);
   if (!item && (!title || page > 1)) notFound();
   const person = kind === "authors" ? item?.authors.find((author) => author.slug === slug) : undefined;
@@ -57,8 +60,11 @@ export async function Archive({
   const page = Number(raw);
   const website = await loadSettings();
   const route = destinations.get(slug);
+  const path = kind === "category" && route
+    ? "/" + route
+    : "/" + kind + "/" + encodeURIComponent(slug);
   if (kind === "category" && !title && route)
-    permanentRedirect("/" + route + (page > 1 ? "?page=" + page : ""));
+    permanentRedirect(paged(path, page));
   const archive = knowledge ? undefined : { kind, slug };
   const items = await archiveItems(kind, slug, page, knowledge);
   const first = items[0];
@@ -125,7 +131,7 @@ export async function Archive({
         <p>No articles have been published here yet.</p>
       )}
       <nav aria-label="Archive pages">
-        {page > 1 && <a href={"?page=" + (page - 1)}>Previous</a>}
+        {page > 1 && <a href={paged(path, page - 1)}>Previous</a>}
         {more && <a href={"?page=" + (page + 1)}>Next</a>}
       </nav>
     </Reader>

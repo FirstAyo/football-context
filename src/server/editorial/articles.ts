@@ -887,10 +887,20 @@ export async function saveArticle(
       await tx
         .insert(article)
         .values({ ...values, id: articleId, createdBy: actor.user.id });
-    await tx
+    const [claimedSlug] = await tx
       .insert(slugHistory)
       .values({ slug: parsed.slug, articleId })
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning({ slug: slugHistory.slug });
+    if (!claimedSlug && !usedSlug) {
+      // Another transaction claimed the slug after the initial read.
+      const [claim] = await tx.select({ articleId: slugHistory.articleId })
+        .from(slugHistory).where(eq(slugHistory.slug, parsed.slug));
+      if (claim?.articleId !== articleId)
+        throw new EditorialError(
+          409, "slug", "This slug is reserved by another article or its history",
+        );
+    }
     await syncAssociations(
       tx,
       articleId,

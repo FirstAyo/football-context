@@ -1170,4 +1170,43 @@ test("editorial publication lifecycle and durable worker boundaries", async (t) 
       assert.equal((await websiteWorkspace(auth)).live.presentation.logo, null);
     },
   );
+  await t.test("competing drafts cannot claim another article's active or historical slug", async () => {
+    const first = await make(owner, "First slug ownership fixture");
+    const second = await make(owner, "Second slug ownership fixture");
+    const shared = "contested-slug-ownership-fixture";
+    async function rename(id: string, slug: string) {
+      const { snapshot, version } = await readArticle(headers(owner), id);
+      return saveArticle(headers(owner), id, { ...snapshot, slug }, version);
+    }
+    const claims = await Promise.allSettled([rename(first.id, shared), rename(second.id, shared)]);
+    const winners = claims.flatMap((result) => result.status === "fulfilled" ? [result.value.id] : []);
+    assert.equal(winners.length, 1);
+    const [winner] = winners;
+    const loser = winner === first.id ? second.id : first.id;
+    await act(owner, winner, "publish");
+    assert.equal((await publishedContent({ slug: shared }))[0]?.id, winner);
+    await rename(winner, shared + "-moved");
+    await act(owner, winner, "publish");
+    await assert.rejects(rename(loser, shared), /reserved by another article/);
+    assert.equal((await publishedRedirect(shared))?.url, (await publishedContent({ id: winner }))[0]?.url);
+    assert.equal((await publishedContent({ id: loser })).length, 0);
+  });
+  await t.test("deep archive offsets cover each eligible edition once and adjust after withdrawal", async () => {
+    const term = "archive boundary fixture";
+    const archiveId = new Set<string>();
+    let newestId = "";
+    for (let index = 0; index < 41; index++) {
+      const item = await make(owner, term + " " + (index + 1));
+      await act(owner, item.id, "publish");
+      archiveId.add(item.id);
+      newestId = item.id;
+    }
+    const pages = await Promise.all([1, 2, 3, 4].map((page) =>
+      publishedContent({ term, page }),
+    ));
+    assert.deepEqual(pages.map((items) => items.length), [20, 20, 1, 0]);
+    assert.deepEqual(new Set(pages.flat().map(({ id }) => id)), archiveId);
+    await act(owner, newestId, "unpublish");
+    assert.equal((await publishedContent({ term, page: 3 })).length, 0);
+  });
 });

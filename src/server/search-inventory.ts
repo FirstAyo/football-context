@@ -2,8 +2,8 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { canonicalPage, articlePath } from "@/lib/search-policy";
 import { collectionPath } from "@/lib/editorial/knowledge";
-import { educationCategories, learningCollections } from "./editorial/knowledge";
-import { matchFilters, publicCategories, publishedContent, sitemapArticleCount, sitemapArticles } from "./editorial/published";
+import { learningCollections, populatedEducationCategories, publishedEducationKey } from "./editorial/knowledge";
+import { matchFilters, publicCategoryIdentities, publishedContent, sitemapArticleCount, sitemapArticles } from "./editorial/published";
 import { editorialDb } from "./editorial/db";
 import { loadSettings } from "./publication-settings";
 import { escapeXml } from "./search-metadata";
@@ -28,7 +28,7 @@ export async function searchHubs() {
 
 export async function collectionRoutes() {
   const [site, categoryKeys, education, topics, series, hubs, sample, pre, post, authors] = await Promise.all([
-    loadSettings(), publicCategories(), educationCategories(),
+    loadSettings(), publicCategoryIdentities(), populatedEducationCategories(),
     learningCollections("topic", { size: 500 }),
     learningCollections("series", { size: 500 }),
     searchHubs(), publishedContent({ size: 1 }),
@@ -45,7 +45,9 @@ export async function collectionRoutes() {
   return asPaths([...new Set([
     ...site.config.pages.filter(({ enabled, body }) => enabled && body.trim()).map(({ key }) => "/" + key),
     ...(sample.length ? ["/", "/latest"] : []),
-    ...[...categoryKeys].map((slug) => categoryAliases[slug] ?? "/category/" + encodeURIComponent(slug)),
+    ...categoryKeys.flatMap(({ id, slug }) => publishedEducationKey(id)
+      ? []
+      : [categoryAliases[slug] ?? "/category/" + encodeURIComponent(slug)]),
     ...(pre.length || post.length ? ["/match-analysis"] : []),
     ...(pre.length ? ["/match-analysis/pre-match"] : []),
     ...(post.length ? ["/match-analysis/post-match"] : []),

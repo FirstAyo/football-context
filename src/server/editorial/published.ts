@@ -9,6 +9,8 @@ import { z } from "zod";
 import { fixtureVisible, visibleFootball } from "../football/visibility";
 import { fixture, hub, publicationFixture } from "../football/schema";
 import type { PublishedDocument } from "./workflow-schema";
+
+const intendedForSearch = sql`${publication.document}->'seo'->'index' = 'true'::jsonb`;
 export const matchFilters = z.object({
   team: z.string().trim().max(160).default(""),
   competition: z.string().trim().max(160).default(""),
@@ -57,6 +59,7 @@ export async function publishedContent(
     size?: number;
     analysis?: z.infer<typeof matchFilters>;
     learning?: boolean;
+    indexable?: boolean;
     preferred?: string[];
     onlyIds?: string[];
     preferredIds?: string[];
@@ -77,6 +80,7 @@ export async function publishedContent(
       size: z.number().int().min(1).max(20).default(20),
       analysis: matchFilters.optional(),
       learning: z.boolean().optional(),
+      indexable: z.boolean().optional(),
       preferred: z.array(z.string().max(140)).max(9).optional(),
       onlyIds: z.array(z.uuid()).max(9).optional(),
       preferredIds: z.array(z.uuid()).max(9).optional(),
@@ -107,6 +111,7 @@ export async function publishedContent(
         isNull(article.archivedAt),
         isNull(article.deletedAt),
         lte(publication.publishedAt, now),
+        query.indexable ? intendedForSearch : undefined,
         query.id ? eq(article.id, query.id) : undefined,
         query.onlyIds
           ? sql`${article.id}::text in (select jsonb_array_elements_text(${JSON.stringify(query.onlyIds)}::jsonb))`
@@ -260,7 +265,7 @@ export async function deliveryChanges(
 
 const sitemapEligible = () => and(
   isNull(article.archivedAt), isNull(article.deletedAt), lte(publication.publishedAt, new Date()),
-  sql`${publication.document}->'seo'->'index' = 'true'::jsonb`,
+  intendedForSearch,
 );
 export async function sitemapArticles(limit = 1000, offset = 0) {
   return db
@@ -280,9 +285,10 @@ export async function sitemapArticleCount() {
   return result?.total ?? 0;
 }
 
-export async function publicCategories() {
-  const rows = await db
+export async function publicCategoryIdentities() {
+  return db
     .selectDistinct({
+      id: sql<string>`${publication.document}->'category'->>'id'`,
       slug: sql<string>`${publication.document}->'category'->>'slug'`,
     })
     .from(workflow)
@@ -296,7 +302,10 @@ export async function publicCategories() {
       ),
     )
     .limit(500);
-  return new Set(rows.map((row) => row.slug));
+}
+
+export async function publicCategories() {
+  return new Set((await publicCategoryIdentities()).map(({ slug }) => slug));
 }
 
 export async function analysisChoices(now = new Date()) {

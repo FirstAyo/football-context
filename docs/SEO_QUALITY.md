@@ -108,3 +108,8 @@ Runtime robots directives are independent of ordinary staff settings. Developmen
 SEO diagnostics report a bounded link and content model with advisory findings. Use rendered HTML, HTTP and XML smoke checks alongside those findings. Browser lab measurements do not provide field data or indexing results. See [Phase 07.7 evidence and limitations](PHASE_07_7_REPORT.md).
 
 The Phase 07.8 local rendered inventory check parses robots, sitemap and RSS and verifies the server response with a capped clean public route inventory. The reachability report follows bounded same-origin anchors from the reader homepage and labels unresolved article paths as unverified. It neither fetches external links nor promotes a local indexability flag. [Phase 07.8 scope and results](PHASE_07_8_REPORT.md)
+## Phase 08 route quality
+
+`/sitemap` is an SSR utility within the public reader. It provides normal links to the public archive and learning routes and stays noindex even in an eligible deployment. Active institutional pages use their published settings. Editors can link to the utility through Website review and publish.
+
+Historical article URLs use immutable public editions and return permanent HTTP redirects to the current eligible slug. Withdrawn, unknown or unpublished article URLs return 404. Latest and learning archives expose useful pagination through SSR links and return 404 for empty pages past page one. Public access and indexing remain separate. RSS and article XML inventory use the live edition’s discovery intent, while populated education inventory uses stable category identity. Local and demo can inspect XML under the existing noindex and robots lock. [Phase 08 route evidence](PHASE_08_ROUTE_MATRIX.md)

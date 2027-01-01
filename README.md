@@ -279,3 +279,6 @@ The main and demo environments always disallow indexing. Use `/robots.txt`, `/si
 The image backfill defaults to a bounded dry run. Keep each environment's Compose project and env file paired with its existing database and storage volumes. Commands, indexability rules, measurements and screenshots are in the [Phase 07.7 report](docs/PHASE_07_7_REPORT.md).
 
 For the reader and Studio acceptance review, use the [Phase 07.8 verification report](docs/PHASE_07_8_REPORT.md), [issue register](docs/PHASE_07_8_ISSUES.md) and [owner checklist](docs/phase-07-8/OWNER_REVIEW.md). Keep main and demo read-only while reviewing public output. Use disposable separated-origin HTTPS fixtures for mutations and adverse requests.
+## Phase 08 local review
+
+Open the [main reader](http://localhost:3000) or [populated demo](http://127.0.0.1:3001). On a Phase 08 image, the HTML site map is available at `/sitemap`, separate from the XML inventory. A site editor can add its link through the Website review and publish workflow. The original local environments are locked against indexing. See the [technical audit](docs/PHASE_08_REPORT.md) for release status and the [owner review checklist](docs/phase-08/OWNER_REVIEW.md).

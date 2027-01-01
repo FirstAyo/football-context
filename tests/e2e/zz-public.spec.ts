@@ -13,6 +13,7 @@ test("reader discovery after workflow and football fixtures", async ({
     home: "/",
     article: story,
     knowledge: "/knowledge",
+    sitemap: "/sitemap",
     analysis: "/match-analysis",
     search: "/search?q=Workflow",
   };
@@ -23,6 +24,26 @@ test("reader discovery after workflow and football fixtures", async ({
     paths[kind] = href;
   }
   expect((await request.get("/sitemap.xml")).status()).toBe(200);
+  const siteMap = await request.get("/sitemap");
+  expect(siteMap.status()).toBe(200);
+  const siteMapSource = await siteMap.text();
+  expect(siteMapSource.split("</head>", 1)[0]).toContain('href="https://public.identity.test/sitemap"');
+  expect(siteMapSource).toContain('<a href="/latest">Latest articles</a>');
+  const categoryAlias = await request.get("/category/transfer-news?page=1", { maxRedirects: 0 });
+  expect(categoryAlias.status()).toBe(308);
+  expect(categoryAlias.headers().location).toBe("/transfers");
+  for (const url of [
+    "/articles/phase08-missing",
+    "/latest?page=1000",
+    "/latest?page=1&page=2",
+    "/football-explained?page=1000",
+    "/topics?page=1000",
+    "/series?page=1000",
+  ]) {
+    const missing = await request.get(url, { maxRedirects: 0 });
+    expect(missing.status(), url).toBe(404);
+    expect(missing.headers().location).toBeUndefined();
+  }
   const metadata = await request.get(story);
   expect(metadata.headers()["x-robots-tag"]).toContain("noindex");
   const raw = await metadata.text();

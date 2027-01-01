@@ -15,6 +15,7 @@ import {
   selectedLearningGuides,
   collectionCovers,
   educationArchiveKey,
+  populatedEducationCategories,
   educationCategories,
   guides,
   latestLearningGuides,
@@ -91,7 +92,7 @@ export async function knowledgeMetadata() {
     presentation.knowledge?.intro ?? knowledgeIntro,
     knowledgeLink.href,
     {},
-    searchDeployment().enabled && (await educationCategories()).length > 0,
+    searchDeployment().enabled && (await populatedEducationCategories()).length > 0,
   );
 }
 export function KnowledgeLanding() {
@@ -268,7 +269,7 @@ export async function knowledgeCategoryMetadata(
   raw: PublicQuery,
 ) {
   const { item } = await categoryDestination(slug);
-  if (!item) return {};
+  if (!item) notFound();
   const { q, topic, sort, page } = learningQuery(raw);
   const selected = (await categoryTopics(item.id)).items.find(
     (entry) => entry.slug === topic,
@@ -278,7 +279,8 @@ export async function knowledgeCategoryMetadata(
     item.seoDescription || item.description,
     item.href,
     { q, topic: selected?.slug, sort, page },
-    true,
+    searchDeployment().enabled &&
+      (await populatedEducationCategories()).some(({ id }) => id === item.id),
   );
 }
 
@@ -307,6 +309,7 @@ export async function KnowledgeCategory({
     ),
     collectionCovers([item.id]),
   ]);
+  if (page > 1 && !result.items.length) notFound();
   const path = learningUrl(item.href, query);
   return (
     <Reader>
@@ -426,6 +429,7 @@ export async function CollectionDirectory({
   const { q, page } = learningQuery(raw);
   const query = { q, page };
   const { items, more } = await learningCollections(kind, query);
+  if (page > 1 && !items.length) notFound();
   const collectionTiles = await tiles(kind, items, kind === "series");
   return (
     <Reader>
@@ -520,6 +524,7 @@ export async function TopicDetail({
     }),
     collectionCovers([item.id]),
   ]);
+  if (page > 1 && !result.items.length) notFound();
   const [seriesTiles, topicTiles] = await Promise.all([
     tiles("series", linkedSeries.items),
     tiles("topic", otherTopics.items),
@@ -609,7 +614,7 @@ export async function SeriesDetail({
     learningCollections("series", { exclude: item.id, size: 3 }),
     collectionCovers([item.id]),
   ]);
-  if (!sequence.first) notFound();
+  if (!sequence.first || !sequence.items.length) notFound();
   const offset = (page - 1) * seriesPageSize;
   const related = topics.items.length > 0 || moreSeries.items.length > 0;
   const [topicTiles, seriesTiles] = await Promise.all([

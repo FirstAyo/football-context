@@ -4,7 +4,10 @@ import { canonicalPage } from "@/lib/search-policy";
 import { escapeXml } from "@/server/search-metadata";
 export const dynamic = "force-dynamic";
 export async function GET() {
-  const [articles, { config }] = await Promise.all([publishedContent(), loadSettings()]);
+  const [articles, { config }] = await Promise.all([
+    publishedContent({ indexable: true }),
+    loadSettings(),
+  ]);
   const items = articles.map((item) =>
     `<item><title>${escapeXml(item.title)}</title><link>${escapeXml(item.url)}</link><guid isPermaLink="false">${escapeXml(item.id)}</guid><pubDate>${new Date(item.publishedAt).toUTCString()}</pubDate><description>${escapeXml(item.excerpt)}</description></item>`
   ).join("");

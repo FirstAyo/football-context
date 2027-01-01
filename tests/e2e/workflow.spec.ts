@@ -96,6 +96,97 @@ test("publishing, independent review, assignments, calendar and notifications ar
   await expect(
     page.getByText("Availability: published", { exact: true }),
   ).toBeVisible();
+  await test.step("Historical article URLs follow the current eligible edition over HTTPS", async () => {
+    const publicOrigin = new URL(process.env.TEST_BASE_URL!).origin;
+    expect(publicOrigin).toBe("https://public.identity.test");
+    const options = { maxRedirects: 0 };
+    const path = (slug: string) => publicOrigin + "/articles/" + slug;
+    const api = page.request;
+    const articleUrl = admin + "/api/editorial/articles/" + directId;
+    async function draft() {
+      const response = await api.get(articleUrl);
+      expect(response.status()).toBe(200);
+      return response.json();
+    }
+    async function change(slug: string, index = true) {
+      const current = await draft();
+      const response = await api.post(admin + "/api/editorial/save", {
+        headers: { Origin: admin },
+        data: {
+          id: directId,
+          version: current.version,
+          mutationId: randomUUID(),
+          article: { ...current.snapshot, slug, intendedIndexing: index },
+        },
+      });
+      expect(response.status()).toBe(200);
+    }
+    async function workflow(action: "publish" | "unpublish") {
+      const response = await api.get(admin + "/api/workflow/articles/" + directId);
+      expect(response.status()).toBe(200);
+      const current = await response.json();
+      const changed = await api.post(admin + "/api/workflow/actions", {
+        headers: { Origin: admin },
+        data: {
+          articleId: directId,
+          articleVersion: current.articleVersion,
+          workflowVersion: current.version,
+          action,
+        },
+      });
+      expect(changed.status()).toBe(200);
+    }
+    async function redirect(from: string, to: string) {
+      for (const method of ["GET", "HEAD"]) {
+        const source = await api.fetch(path(from) + "?utm_source=fixture", { ...options, method });
+        expect(source.status()).toBe(308);
+        expect(source.headers().location).toBe(path(to));
+        expect(source.headers()["cache-control"]).toContain("no-store");
+        if (method === "HEAD") expect(await source.text()).toBe("");
+      }
+      expect((await api.get(path(to), options)).status()).toBe(200);
+      console.log("GET and HEAD 308", path(from), "→", path(to));
+    }
+    async function unavailable(slug: string) {
+      const response = await api.get(path(slug), options);
+      expect(response.status()).toBe(404);
+      expect(response.headers().location).toBeUndefined();
+      expect((await response.text()).split("</head>")[0]).not.toContain("Workflow owner story " + suffix);
+    }
+    async function feedItem(slug: string) {
+      const response = await api.get(publicOrigin + "/rss.xml", options);
+      expect(response.status()).toBe(200);
+      const feed = await response.text();
+      return feed.match(/<item>[\s\S]*?<\/item>/g)?.find((item) =>
+        item.includes("<link>" + path(slug) + "</link>"));
+    }
+    const a = (await draft()).snapshot.slug;
+    const b = a + "-b";
+    const c = a + "-c";
+    const original = await feedItem(a);
+    expect(original).toContain('<guid isPermaLink="false">' + directId + '</guid>');
+    await change(b);
+    await unavailable(b);
+    expect((await api.get(path(a), options)).status()).toBe(200);
+    await workflow("publish");
+    await redirect(a, b);
+    expect(await feedItem(a)).toBeUndefined();
+    expect(await feedItem(b)).toBe(original?.replace(path(a), path(b)));
+    await change(c, false);
+    await workflow("publish");
+    await redirect(a, c);
+    await redirect(b, c);
+    expect(await feedItem(c)).toBeUndefined();
+    expect(await (await api.get(publicOrigin + "/sitemap.xml")).text()).not.toContain(path(c));
+    await workflow("unpublish");
+    for (const slug of [a, b, c]) await unavailable(slug);
+    await change(a);
+    await workflow("publish");
+    await redirect(b, a);
+    await redirect(c, a);
+    expect(await feedItem(a)).toBe(original);
+  });
+  await page.reload();
   await page
     .getByRole("button", { name: "Schedule publication", exact: true })
     .click();

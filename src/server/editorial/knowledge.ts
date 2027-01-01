@@ -94,6 +94,10 @@ export const educationCategories = cache(async (intersects?: SQL) => {
   });
 });
 
+export const populatedEducationCategories = cache(() =>
+  educationCategories(sql`true`),
+);
+
 export const educationArchiveKey = cache(async (slug: string) => {
   const stable = educationKey(slug);
   if (stable) return stable;

@@ -125,3 +125,6 @@ Deploy additive migrations before starting the new app and worker. Rehearse the 
 ## Phase 07.8 local release rehearsal
 
 No migration is needed for this release. In a rollback, stop the older worker and pause the administrative origin before bringing up the previous reader. The isolated rehearsal verifies the previous reader with the current data, and the database-only restore uses a new disposable volume. Production role, key, object-store and disaster-recovery drills remain separate launch gates. Preserve original runtime volumes and compare the stored row and object fingerprints on both sides of a local release. [Phase 07.8 evidence](PHASE_07_8_REPORT.md)
+## Phase 08 release checks
+
+The Phase 08 release has no migration, media backfill or seed requirement for existing installations. Build the app and worker once. Exercise the release with a fresh isolated HTTPS Compose project before using the same image pair across main and demo. Verify their configured origins, separate DB and media volumes, stored fingerprints, health and disallow-all robots. Retain the previous image pair for recovery. During a read-only rollback, pause the administrative origin and stop the worker before serving the previous reader. [Phase 08 release evidence](PHASE_08_REPORT.md)

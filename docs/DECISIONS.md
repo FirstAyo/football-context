@@ -179,3 +179,9 @@ Encode finite AVIF and WebP images once from already-normalized private display 
 ## Phase 07.8 accessibility and acceptance
 
 Use the existing native links, headings, controls and inline Website review. Where server refresh returns a new Website version, synchronize current form values and retain the save status. Keep rendered crawl checks, object-store verification and lab measurement as local QA scripts. Approval still requires operator, accessibility and owner evidence. See the [Phase 07.8 acceptance table](PHASE_07_8_REPORT.md).
+## Phase 08 — Search and release quality
+
+- Keep the current article resolver and immutable publication history. Real GET and HEAD requests on the preserved production build returned 308 with no-store for published aliases and skipped directly to the current edition. Retain the shared publishing transaction and validate ownership if a slug reservation insert loses a race.
+- The HTML site map is a server-rendered reader utility and stays noindex. It links to existing public archives, directories, learning collections and independently published institutional pages. Website link changes retain the existing reviewed publishing flow.
+- RSS and article XML entries honor the intended indexing choice from the live edition. A publicly eligible noindex article remains readable. Education archive visibility remains independent from populated-archive indexing eligibility.
+- Keep local indexing locked and exercise explicit indexing modes only in isolated HTTPS. Preserve historic Phase 07 timing and accessibility evidence separately from Phase 08 runs and separately from the owner's checklist confirmation.

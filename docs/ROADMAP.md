@@ -31,4 +31,4 @@ Administrative origin requirements were added by the user after Phase 01 as a do
 
 Phase 05 authorization: the latest user attachment accepts Phases 01–04 and explicitly authorizes editorial workflow/publishing. It supersedes historical waiting statements above. Phase 05 adds immutable public editions, review, tasks, scheduling worker, calendar and notifications; no public pages or football entities. Current evidence is in PHASE_05_REPORT/PROGRESS. Stop after Phase 05; Phase 06 is the next separately authorized phase.
 
-Current Phase 07 gate: Phase 07.8 is the last authorized checkpoint. Record engineering evidence and owner, human accessibility and device review in the [Phase 07.8 report](PHASE_07_8_REPORT.md). Phase 07 acceptance requires the explicit owner decision. Phase 08 remains on hold.
+The owner reported completion of the Phase 07 checklist in the Phase 08 authorization. The [Phase 07.8 report](PHASE_07_8_REPORT.md) preserves the original engineering and manual evidence. The current checkpoint is Phase 08, a bounded final technical audit and gap closure. Phase 09 requires explicit Phase 08 acceptance and separate authorization.

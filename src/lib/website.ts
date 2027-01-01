@@ -35,6 +35,7 @@ export const fixedTargets = [
   "/category/football-history-records",
   "/category/squad-analysis",
   "/rss.xml",
+  "/sitemap",
   ...institutions.map((key) => "/" + key),
 ];
 const label = z.string().trim().min(1).max(80);

@@ -34,6 +34,8 @@ async function xml(path, tag, field) {
   return parser.evaluate(({ text, tag, field }) => {
     const doc = new DOMParser().parseFromString(text, "application/xml");
     if (doc.querySelector("parsererror")) throw new Error("Invalid XML");
+    if (doc.documentElement.localName !== (tag === "url" ? "urlset" : "rss"))
+      throw new Error("Unexpected XML inventory root");
     return Array.from(doc.getElementsByTagName(tag)).map((element) => ({
       url: element.getElementsByTagName(field)[0]?.textContent?.trim(),
       lastmod: element.getElementsByTagName("lastmod")[0]?.textContent?.trim(),
@@ -49,7 +51,9 @@ try {
   assert.doesNotMatch(await robots.text(), /^Sitemap:/mi);
   const inventory = await xml("/sitemap.xml", "url", "loc");
   const feed = await xml("/rss.xml", "item", "link");
-  assert(inventory.length <= cap && inventory.length > 0, "Sitemap inventory exceeds this local scan's bound");
+  assert(inventory.length <= cap, "Sitemap inventory exceeds this local scan's bound");
+  if (origin.includes("3001")) assert(inventory.length > 0, "Populated demo sitemap is empty");
+  if (!inventory.length) assert.equal(feed.length, 0, "An empty inventory should not have RSS items");
   results.sitemap = inventory.length;
   results.feed = feed.length;
   const links = new Map();
